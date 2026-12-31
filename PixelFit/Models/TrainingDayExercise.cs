@@ -1,4 +1,4 @@
-﻿namespace PixelFit_SvendeAPI.Models
+﻿namespace PixelFit_Local.Models
 {
     // Repræsenterer en øvelse som brugeren
     // har valgt til en bestemt træningsdag

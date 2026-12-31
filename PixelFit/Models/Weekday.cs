@@ -1,4 +1,4 @@
-﻿namespace PixelFit_SvendeAPI.Models
+﻿namespace PixelFit_Local.Models
 {
     public enum WeekDay
     {

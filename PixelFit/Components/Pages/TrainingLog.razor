@@ -1,0 +1,92 @@
+@page "/traening-log"
+
+@using PixelFit.Service
+@using PixelFit_Local.Models
+@inject LocalTrainingService TrainingService
+@inject NavigationManager Navigation
+
+<div class="training-page">
+    <div class="training-content">
+        <div class="top-bar">
+            <button class="back-button" @onclick="GoHome" aria-label="Tilbage til forsiden">‹</button>
+            <div class="brand-header">
+                <img src="images/PixelFitLogo.png" alt="PixelFit Logo" class="brand-logo" />
+                <span>PIXELFIT</span>
+            </div>
+        </div>
+
+        <div class="training-header">
+            <p class="eyebrow">TRÆNING · GEMMES PÅ DENNE ENHED</p>
+            <h1>Træningslog</h1>
+            <p class="subtitle">Her kan du se de træningspas, du har gennemført fra dine egne programmer.</p>
+            <button class="save-button" @onclick="OpenPrograms">SE TRÆNINGSPROGRAMMER</button>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(message))
+        {
+            <p class="status-message" role="status">@message</p>
+        }
+
+        <div class="section-title">GENNEMFØRTE TRÆNINGER</div>
+        @if (loading)
+        {
+            <p>Henter træningshistorik...</p>
+        }
+        else if (workouts.Count == 0)
+        {
+            <p class="subtitle">Du har ikke gennemført nogen programtræninger endnu. Når du færdiggør et pas, vises det her.</p>
+        }
+        else
+        {
+            <div class="program-list">
+                @foreach (var workout in workouts)
+                {
+                    <article class="program-card">
+                        <div class="program-icon">🏋️</div>
+                        <div class="program-info">
+                            <h2>@(string.IsNullOrWhiteSpace(workout.ProgramName) ? workout.MuscleGroups : workout.ProgramName)</h2>
+                            <p>@(string.IsNullOrWhiteSpace(workout.TrainingDayName) ? "Tidligere træning" : workout.TrainingDayName) · @workout.Date.ToString("d. MMM yyyy HH:mm")</p>
+                            <p>@workout.DurationMinutes min · @workout.TotalWeightLifted kg samlet løftevolumen</p>
+                            @if (!string.IsNullOrWhiteSpace(workout.ExerciseSummary))
+                            {
+                                <p class="exercise-summary">@workout.ExerciseSummary</p>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<TrainingHistory> workouts = new();
+    private string message = string.Empty;
+    private bool loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadWorkoutsAsync();
+    }
+
+    private async Task LoadWorkoutsAsync()
+    {
+        loading = true;
+        try
+        {
+            workouts = await TrainingService.GetRecentWorkoutsAsync();
+        }
+        catch (Exception ex)
+        {
+            message = $"Træningshistorikken kunne ikke indlæses: {ex.Message}";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void OpenPrograms() => Navigation.NavigateTo("/traeningsprogrammer");
+
+    private void GoHome() => Navigation.NavigateTo("/");
+}

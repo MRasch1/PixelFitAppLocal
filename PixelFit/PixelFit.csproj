@@ -1,89 +1,48 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
 
-	<PropertyGroup>
+  <PropertyGroup>
+    <!-- PixelFit - Cross-platform MAUI app (.NET 11) -->
+    <TargetFrameworks>net11.0-android;net11.0-ios;net11.0-maccatalyst</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
 
-		<!-- PixelFit bygges kun til Android lige nu -->
-		<TargetFramework>net8.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>PixelFit</RootNamespace>
 
-		<OutputType>Exe</OutputType>
-		<RootNamespace>PixelFit</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
 
-		<UseMaui>true</UseMaui>
-		<SingleProject>true</SingleProject>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
 
-		<ImplicitUsings>enable</ImplicitUsings>
-		<Nullable>enable</Nullable>
-		<MauiVersion>8.0.100</MauiVersion>
+    <!-- Blazor CSS -->
+    <EnableDefaultCssItems>false</EnableDefaultCssItems>
 
-		<!-- Blazor CSS -->
-		<EnableDefaultCssItems>false</EnableDefaultCssItems>
+    <!-- App navn -->
+    <ApplicationTitle>PixelFit</ApplicationTitle>
 
-		<!-- App navn -->
-		<ApplicationTitle>PixelFit</ApplicationTitle>
+    <!-- App ID -->
+    <ApplicationId>com.companyname.pixelfit</ApplicationId>
 
-		<!-- App ID -->
-		<ApplicationId>com.companyname.pixelfit</ApplicationId>
+    <!-- Version -->
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
 
-		<!-- Version -->
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-		<ApplicationVersion>1</ApplicationVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+    <MauiVersion>11.0.0</MauiVersion>
+  </PropertyGroup>
 
-		<!-- Minimum Android version -->
-		<SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+  </ItemGroup>
 
-	</PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="$(MauiVersion)" />
+  </ItemGroup>
 
-	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net8.0-android|AnyCPU'">
-	  <EmbedAssembliesIntoApk>False</EmbedAssembliesIntoApk>
-	  <AndroidCreatePackagePerAbi>True</AndroidCreatePackagePerAbi>
-	  <AndroidKeyStore>False</AndroidKeyStore>
-	  <AndroidSigningKeyAlias></AndroidSigningKeyAlias>
-	  <AndroidSigningKeyPass></AndroidSigningKeyPass>
-	  <AndroidSigningStorePass></AndroidSigningStorePass>
-	</PropertyGroup>
-
-	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net8.0-android|AnyCPU'">
-	  <AndroidPackageFormat>apk</AndroidPackageFormat>
-	  <AndroidCreatePackagePerAbi>True</AndroidCreatePackagePerAbi>
-	  <AndroidKeyStore>False</AndroidKeyStore>
-	  <AndroidSigningKeyAlias></AndroidSigningKeyAlias>
-	  <AndroidSigningKeyPass></AndroidSigningKeyPass>
-	  <AndroidSigningStorePass></AndroidSigningStorePass>
-	</PropertyGroup>
-
-
-	<ItemGroup>
-
-		<!-- App Icon -->
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
-
-		<!-- Splash Screen -->
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
-
-		<!-- Images -->
-		<MauiImage Include="Resources\Images\*" />
-
-		<MauiImage Update="Resources\Images\dotnet_bot.svg" BaseSize="168,208" />
-
-		<!-- Fonts -->
-		<MauiFont Include="Resources\Fonts\*" />
-
-		<!-- Raw Assets -->
-		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
-
-	</ItemGroup>
-
-
-	<ItemGroup>
-
-		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-
-		<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="$(MauiVersion)" />
-
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
-
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.1" />
-
-	</ItemGroup>
-
+  <ItemGroup>
+    <Folder Include="Components\Auth\" />
+  </ItemGroup>
 </Project>

@@ -5,6 +5,11 @@
         public string Name { get; set; } =
             string.Empty;
 
+        public string Brand { get; set; } =
+            string.Empty;
+
+        public int Grams { get; set; } = 100;
+
         public int Calories { get; set; }
 
         public double Protein { get; set; }

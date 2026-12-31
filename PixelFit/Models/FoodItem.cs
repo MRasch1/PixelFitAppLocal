@@ -1,4 +1,4 @@
-﻿namespace PixelFit_SvendeAPI.Models
+﻿namespace PixelFit_Local.Models
 {
     public class FoodItem
     {
@@ -9,6 +9,10 @@
         public Meal Meal { get; set; } = null!;
 
         public string Name { get; set; } = string.Empty;
+
+        public string Brand { get; set; } = string.Empty;
+
+        public int Grams { get; set; } = 100;
 
         public int Calories { get; set; }
 

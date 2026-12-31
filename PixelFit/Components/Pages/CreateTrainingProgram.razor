@@ -1,10 +1,8 @@
 ﻿@page "/opret-traeningsprogram"
 
-@using System.Net.Http.Headers
-@using System.Net.Http.Json
-@using PixelFit.DTOS.Training
+@using PixelFit.Service
 
-@inject HttpClient Http
+@inject LocalTrainingService TrainingService
 @inject NavigationManager Navigation
 
 
@@ -225,136 +223,9 @@
 
         try
         {
-            isSaving =
-                true;
-
-
-
-            var token =
-                await SecureStorage.Default.GetAsync(
-                    "auth_token"
-                );
-
-
-            if (string.IsNullOrWhiteSpace(token))
-            {
-                Navigation.NavigateTo(
-                    "/login"
-                );
-
-                return;
-            }
-
-
-            Http.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue(
-                    "Bearer",
-                    token
-                );
-
-
-
-            var programResponse =
-                await Http.PostAsJsonAsync(
-                    "api/TrainingPrograms",
-                    new
-                    {
-                        Name =
-                            programName.Trim()
-                    }
-                );
-
-
-            if (!programResponse.IsSuccessStatusCode)
-            {
-                var error =
-                    await programResponse.Content
-                        .ReadAsStringAsync();
-
-
-                Console.WriteLine(
-                    error
-                );
-
-
-                message =
-                    "Programmet kunne ikke oprettes.";
-
-                return;
-            }
-
-
-            var createdProgram =
-                await programResponse.Content
-                    .ReadFromJsonAsync<
-                        TrainingProgramResponse>();
-
-
-            if (createdProgram == null)
-            {
-                message =
-                    "Der opstod en fejl ved oprettelsen.";
-
-                return;
-            }
-
-
-
-            foreach (var day in selectedDays)
-            {
-                var dayResponse =
-                    await Http.PostAsJsonAsync(
-                        "api/TrainingDays",
-                        new
-                        {
-                            TrainingProgramId =
-                                createdProgram.Id,
-
-                            DayName =
-                                day
-                        }
-                    );
-
-
-                if (dayResponse.IsSuccessStatusCode)
-                {
-                    continue;
-                }
-
-
-                var error =
-                    await dayResponse.Content
-                        .ReadAsStringAsync();
-
-
-                Console.WriteLine(
-                    error
-                );
-
-
-                // Backend returnerer Conflict hvis
-                // samme dag allerede findes
-                if (dayResponse.StatusCode ==
-                    System.Net.HttpStatusCode.Conflict)
-                {
-                    message =
-                        $"{GetDisplayDayName(day)} er allerede tilføjet til programmet.";
-                }
-                else
-                {
-                    message =
-                        "Programmet blev oprettet, men nogle træningsdage kunne ikke gemmes.";
-                }
-
-
-                return;
-            }
-
-
-
-            Navigation.NavigateTo(
-                $"/training-program/{createdProgram.Id}"
-            );
+            isSaving = true;
+            await TrainingService.CreateTrainingProgramAsync(programName, selectedDays);
+            Navigation.NavigateTo("/traeningsprogrammer");
         }
         catch (Exception ex)
         {
@@ -364,7 +235,7 @@
 
 
             message =
-                "Der opstod en fejl. Prøv igen.";
+                $"Programmet kunne ikke gemmes: {ex.Message}";
         }
         finally
         {

@@ -1,10 +1,11 @@
 ﻿@page "/workout/{TrainingDayId:int}"
 
-@using System.Net.Http.Headers
-@using System.Net.Http.Json
 @using PixelFit.DTOS.Training
+@using PixelFit.Service
+@using Microsoft.AspNetCore.Components.Web
+@using System.Globalization
 
-@inject HttpClient Http
+@inject LocalTrainingService TrainingService
 @inject NavigationManager Navigation
 
 
@@ -68,11 +69,27 @@
                     Godt arbejde
                 </h1>
 
-                <p class="complete-text">
-                    Du har gennemført alle øvelser og sæt i dagens træning.
-                </p>
+                        <p class="complete-text">
+                            Du har gennemført alle øvelser og sæt i dagens træning.
+                            @if (workoutHistorySaved)
+                            {
+                                <span>Træningen fra @programName er gemt i din træningslog.</span>
+                            }
+                            else
+                            {
+                                <span>Træningen fra @programName er endnu ikke gemt i din træningslog.</span>
+                            }
+                        </p>
 
-                <div class="complete-stats">
+                        @if (!workoutHistorySaved)
+                        {
+                            <p class="status-message" role="alert">@historySaveMessage</p>
+                            <button class="finish-workout-button" disabled="@savingWorkoutHistory" @onclick="CompleteWorkoutAsync">
+                                @(savingWorkoutHistory ? "GEMMER..." : "PRØV AT GEMME IGEN")
+                            </button>
+                        }
+
+                        <div class="complete-stats">
 
                     <div class="complete-stat">
 
@@ -100,12 +117,15 @@
 
                 </div>
 
-                <button class="finish-workout-button"
-                        @onclick="FinishWorkout">
+                @if (workoutHistorySaved)
+                {
+                    <button class="finish-workout-button"
+                            @onclick="FinishWorkout">
 
-                    TILBAGE TIL PROFIL
+                        SE TRÆNINGSLOG
 
-                </button>
+                    </button>
+                }
 
             </div>
         }
@@ -211,151 +231,82 @@
 
                 </div>
             }
-            else if (CurrentSet != null)
+            else if (CurrentSet != null && CurrentExercise is { } currentExercise)
             {
-                <div class="current-set-card">
+                <div class="current-set-card"
+                     @onpointerdown="StartSetSwipe"
+                     @onpointermove="MoveSetSwipe"
+                     @onpointerup="EndSetSwipe"
+                     @onpointercancel="CancelSetSwipe">
+                    <div class="set-carousel-viewport">
+                        <div class="set-carousel-track @(isDraggingSet ? "is-dragging" : string.Empty)"
+                             style="@GetSetTrackStyle(currentExercise.Sets.Count)">
+                            @for (var i = 0; i < currentExercise.Sets.Count; i++)
+                            {
+                                var setIndex = i;
+                                var set = currentExercise.Sets[setIndex];
+                                <section class="set-slide @GetSetSlideClass(setIndex)" @key="set.Id">
+                                    <div class="set-header">
+                                        <div>
+                                            <p class="set-label">@(setIndex == currentSetIndex ? "AKTUELT SÆT" : setIndex < currentSetIndex ? "FORRIGE SÆT" : "NÆSTE SÆT")</p>
+                                            <h3>Sæt @(setIndex + 1)</h3>
+                                        </div>
+                                        <span class="set-counter">@(setIndex + 1) / @currentExercise.Sets.Count</span>
+                                    </div>
 
-                    <div class="set-header">
-
-                        <div>
-
-                            <p class="set-label">
-                                AKTUELT SÆT
-                            </p>
-
-                            <h3>
-                                Sæt @(currentSetIndex + 1)
-                            </h3>
-
+                                    <div class="set-values">
+                                        <div class="set-value">
+                                            <span class="set-value-label">REPS</span>
+                                            <strong>@set.Reps</strong>
+                                        </div>
+                                        <div class="set-value">
+                                            <span class="set-value-label">VÆGT</span>
+                                            <strong>@FormatWeight(set.Weight)</strong>
+                                            <span class="unit">kg</span>
+                                        </div>
+                                        <div class="set-value">
+                                            <span class="set-value-label">PAUSE</span>
+                                            <strong>@set.RestBetweenSets</strong>
+                                            <span class="unit">sek</span>
+                                        </div>
+                                    </div>
+                                </section>
+                            }
                         </div>
-
-                        <span class="set-counter">
-                            @(currentSetIndex + 1) / @CurrentExercise.Sets.Count
-                        </span>
-
                     </div>
-
-
-                    <div class="set-values">
-
-                        <div class="set-value">
-
-                            <span class="set-value-label">
-                                REPS
-                            </span>
-
-                            <strong>
-                                @CurrentSet.Reps
-                            </strong>
-
-                        </div>
-
-
-                        <div class="set-value">
-
-                            <span class="set-value-label">
-                                VÆGT
-                            </span>
-
-                            <strong>
-                                @FormatWeight(CurrentSet.Weight)
-                            </strong>
-
-                            <span class="unit">
-                                kg
-                            </span>
-
-                        </div>
-
-
-                        <div class="set-value">
-
-                            <span class="set-value-label">
-                                PAUSE
-                            </span>
-
-                            <strong>
-                                @CurrentSet.RestBetweenSets
-                            </strong>
-
-                            <span class="unit">
-                                sek
-                            </span>
-
-                        </div>
-
-                    </div>
-
 
                     <div class="set-dots">
-
-                        @for (var i = 0;
-                                        i < CurrentExercise.Sets.Count;
-                                        i++)
+                        @for (var i = 0; i < currentExercise.Sets.Count; i++)
                         {
                             var index = i;
-
-                            <span class="set-dot @GetSetDotClass(index)">
-                            </span>
+                            <span class="set-dot @GetSetDotClass(index)"></span>
                         }
-
                     </div>
 
-
-                    <button class="complete-set-button"
-                            disabled="@changingStep"
-                            @onclick="CompleteCurrentSet">
-
-                        @if (changingStep)
+                    @if (IsPreviewingSet)
+                    {
+                        <div class="preview-controls">
+                            <p class="set-preview-hint">Forhåndsvisning. Dit aktuelle sæt er stadig ikke markeret som færdigt.</p>
+                            <button type="button" class="return-current-set-button" @onclick="ReturnToCurrentSet">TILBAGE TIL AKTUELT SÆT</button>
+                        </div>
+                    }
+                    else
+                    {
+                        @if (HasNextSet())
                         {
-                            <span>
-                                VENT...
-                            </span>
-                        }
-                        else
-                        {
-                            <span>
-                                ✓ FÆRDIG MED SÆT
-                            </span>
+                            <p class="set-swipe-hint">Swipe til venstre for at se næste sæt</p>
                         }
 
-                    </button>
-
+                        <button class="complete-set-button"
+                                disabled="@changingStep"
+                                @onclick="CompleteCurrentSet">
+                            @(changingStep ? "VENT..." : "✓ FÆRDIG MED SÆT")
+                        </button>
+                    }
                 </div>
 
 
-                @if (HasNextSet())
-                {
-                    var nextSet =
-                    CurrentExercise.Sets[
-                    currentSetIndex + 1
-                    ];
-
-                    <div class="next-preview">
-
-                        <span class="next-label">
-                            NÆSTE SÆT
-                        </span>
-
-                        <div class="next-values">
-
-                            <span>
-                                @nextSet.Reps reps
-                            </span>
-
-                            <span>
-                                @FormatWeight(nextSet.Weight) kg
-                            </span>
-
-                            <span>
-                                @nextSet.RestBetweenSets sek pause
-                            </span>
-
-                        </div>
-
-                    </div>
-                }
-                else if (HasNextExercise())
+                @if (!IsPreviewingSet && !HasNextSet() && HasNextExercise())
                 {
                     <div class="next-preview">
 
@@ -371,7 +322,7 @@
 
                     </div>
                 }
-                else
+                else if (!IsPreviewingSet)
                 {
                     <div class="next-preview">
 
@@ -405,6 +356,16 @@
     private string dayName =
         "Træningsdag";
 
+    private string programName =
+        "Træningsprogram";
+
+    private DateTime workoutStartedAt;
+
+    private bool workoutHistorySaved;
+
+    private bool savingWorkoutHistory;
+
+    private string historySaveMessage = string.Empty;
 
     private List<WorkoutExercise> workoutExercises =
         new();
@@ -415,6 +376,13 @@
 
     private int currentSetIndex = 0;
 
+    private int displayedSetIndex = 0;
+
+    private double? setSwipeStartX;
+
+    private double swipeOffsetX;
+
+    private bool isDraggingSet;
 
     private bool loading = true;
 
@@ -446,6 +414,13 @@
     }
 
 
+
+    private bool IsPreviewingSet => displayedSetIndex > currentSetIndex;
+
+    private ExerciseSetResponse? DisplayedSet => CurrentExercise == null ||
+        displayedSetIndex < 0 || displayedSetIndex >= CurrentExercise.Sets.Count
+            ? null
+            : CurrentExercise.Sets[displayedSetIndex];
 
     private ExerciseSetResponse? CurrentSet
     {
@@ -484,157 +459,36 @@
         message = "";
 
         workoutCompleted = false;
+        workoutHistorySaved = false;
+        savingWorkoutHistory = false;
+        historySaveMessage = string.Empty;
+        workoutStartedAt = DateTime.Now;
 
         currentExerciseIndex = 0;
 
         currentSetIndex = 0;
+        displayedSetIndex = 0;
+        setSwipeStartX = null;
+        swipeOffsetX = 0;
+        isDraggingSet = false;
 
 
         try
         {
-            var token =
-                await SecureStorage.Default.GetAsync(
-                    "auth_token"
-                );
-
-
-            if (string.IsNullOrWhiteSpace(token))
-            {
-                Navigation.NavigateTo(
-                    "/login"
-                );
-
-                return;
-            }
-
-
-            Http.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue(
-                    "Bearer",
-                    token
-                );
-
-
-
-            var programs =
-                await Http.GetFromJsonAsync<
-                    List<TrainingProgramResponse>>(
-                        "api/TrainingPrograms"
-                    )
-                ??
-                new List<TrainingProgramResponse>();
-
-
-            TrainingDayResponse? currentDay =
-                null;
-
-
-            foreach (var program in programs)
-            {
-                var days =
-                    await Http.GetFromJsonAsync<
-                        List<TrainingDayResponse>>(
-                            $"api/TrainingDays/program/{program.Id}"
-                        )
-                    ??
-                    new List<TrainingDayResponse>();
-
-
-                currentDay =
-                    days.FirstOrDefault(
-                        x =>
-                            x.Id ==
-                            TrainingDayId
-                    );
-
-
-                if (currentDay != null)
-                {
-                    break;
-                }
-            }
-
-
+            var currentDay = await TrainingService.GetTrainingDayAsync(TrainingDayId);
             if (currentDay == null)
             {
-                message =
-                    "Træningsdagen blev ikke fundet.";
-
+                message = "Træningsdagen blev ikke fundet.";
                 return;
             }
 
-
-            dayName =
-                GetDisplayDayName(
-                    currentDay.DayName
-                );
-
-
-
-            var exercises =
-                await Http.GetFromJsonAsync<
-                    List<TrainingDayExerciseResponse>>(
-                        $"api/TrainingDayExercises/day/{TrainingDayId}"
-                    )
-                ??
-                new List<TrainingDayExerciseResponse>();
-
-
-            if (exercises.Count == 0)
+            dayName = LocalTrainingService.GetDisplayDayName(currentDay.DayName);
+            programName = currentDay.Program.Name;
+            workoutExercises = await TrainingService.GetWorkoutExercisesAsync(TrainingDayId);
+            if (workoutExercises.Count == 0)
             {
-                message =
-                    "Der er ingen øvelser i denne træning.";
-
-                return;
+                message = "Der er ingen øvelser i denne træning.";
             }
-
-
-            var result =
-                new List<WorkoutExercise>();
-
-
-
-            foreach (var exercise in
-                exercises.OrderBy(
-                    x => x.Order
-                ))
-            {
-                var sets =
-                    await Http.GetFromJsonAsync<
-                        List<ExerciseSetResponse>>(
-                            $"api/ExerciseSets/exercise/{exercise.Id}"
-                        )
-                    ??
-                    new List<ExerciseSetResponse>();
-
-
-                result.Add(
-                    new WorkoutExercise
-                    {
-                        TrainingDayExerciseId =
-                            exercise.Id,
-
-                        ExerciseId =
-                            exercise.ExerciseId,
-
-                        ExerciseName =
-                            exercise.ExerciseName,
-
-                        ImageUrl =
-                            exercise.ImageUrl,
-
-                        Order =
-                            exercise.Order,
-
-                        Sets =
-                            sets
-                    }
-                );
-            }
-
-
-            workoutExercises =
-                result;
         }
         catch (Exception ex)
         {
@@ -651,9 +505,87 @@
 
 
 
+    private void StartSetSwipe(PointerEventArgs args)
+    {
+        if (!changingStep && CurrentExercise != null)
+        {
+            setSwipeStartX = args.ClientX;
+            swipeOffsetX = 0;
+            isDraggingSet = true;
+        }
+    }
+
+    private void MoveSetSwipe(PointerEventArgs args)
+    {
+        if (setSwipeStartX is double startX && isDraggingSet)
+        {
+            var delta = args.ClientX - startX;
+            if ((displayedSetIndex == 0 && delta > 0) ||
+                (CurrentExercise != null && displayedSetIndex == CurrentExercise.Sets.Count - 1 && delta < 0))
+            {
+                delta *= 0.25;
+            }
+
+            swipeOffsetX = Math.Clamp(delta, -320, 320);
+        }
+    }
+
+    private void EndSetSwipe(PointerEventArgs args)
+    {
+        if (setSwipeStartX is not double startX || CurrentExercise == null)
+        {
+            return;
+        }
+
+        var swipeDistance = args.ClientX - startX;
+        setSwipeStartX = null;
+        isDraggingSet = false;
+        swipeOffsetX = 0;
+        if (Math.Abs(swipeDistance) < 50)
+        {
+            return;
+        }
+
+        if (swipeDistance < 0 && displayedSetIndex < CurrentExercise.Sets.Count - 1)
+        {
+            displayedSetIndex++;
+        }
+        else if (swipeDistance > 0 && displayedSetIndex > currentSetIndex)
+        {
+            displayedSetIndex--;
+        }
+    }
+
+    private void CancelSetSwipe(PointerEventArgs args)
+    {
+        setSwipeStartX = null;
+        isDraggingSet = false;
+        swipeOffsetX = 0;
+    }
+
+    private string GetSetTrackStyle(int setCount)
+    {
+        return $"transform: translate3d(calc(-{(displayedSetIndex * 100).ToString(CultureInfo.InvariantCulture)}% + {swipeOffsetX.ToString("0.##", CultureInfo.InvariantCulture)}px), 0, 0);";
+    }
+
+    private string GetSetSlideClass(int setIndex)
+    {
+        if (setIndex == displayedSetIndex)
+        {
+            return "is-current-slide";
+        }
+
+        var isRevealedNeighbor = isDraggingSet && Math.Abs(swipeOffsetX) > 8 &&
+            ((swipeOffsetX < 0 && setIndex == displayedSetIndex + 1) ||
+             (swipeOffsetX > 0 && setIndex == displayedSetIndex - 1));
+        return isRevealedNeighbor ? "is-revealed-neighbor" : "is-hidden-slide";
+    }
+
+    private void ReturnToCurrentSet() => displayedSetIndex = currentSetIndex;
+
     private async Task CompleteCurrentSet()
     {
-        if (changingStep)
+        if (changingStep || IsPreviewingSet)
         {
             return;
         }
@@ -679,6 +611,7 @@
                 CurrentExercise.Sets.Count - 1)
             {
                 currentSetIndex++;
+                displayedSetIndex = currentSetIndex;
 
                 return;
             }
@@ -691,12 +624,13 @@
                 currentExerciseIndex++;
 
                 currentSetIndex = 0;
+                displayedSetIndex = 0;
 
                 return;
             }
 
 
-            workoutCompleted = true;
+            await CompleteWorkoutAsync();
         }
         finally
         {
@@ -706,7 +640,7 @@
 
 
 
-    private void GoToNextExercise()
+    private async Task GoToNextExercise()
     {
         if (currentExerciseIndex <
             workoutExercises.Count - 1)
@@ -714,9 +648,37 @@
             currentExerciseIndex++;
 
             currentSetIndex = 0;
+            displayedSetIndex = 0;
         }
         else
         {
+            await CompleteWorkoutAsync();
+        }
+    }
+
+    private async Task CompleteWorkoutAsync()
+    {
+        if (workoutHistorySaved || savingWorkoutHistory)
+        {
+            return;
+        }
+
+        savingWorkoutHistory = true;
+        try
+        {
+            var durationMinutes = Math.Max(1, (int)Math.Ceiling((DateTime.Now - workoutStartedAt).TotalMinutes));
+            await TrainingService.RecordCompletedWorkoutAsync(TrainingDayId, durationMinutes);
+            workoutHistorySaved = true;
+            historySaveMessage = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            historySaveMessage = "Kunne ikke gemme træningen. Kontrollér lagerpladsen, og prøv igen.";
+        }
+        finally
+        {
+            savingWorkoutHistory = false;
             workoutCompleted = true;
         }
     }
@@ -738,22 +700,19 @@
     }
 
 
-    private string GetSetDotClass(
-        int index)
+    private string GetSetDotClass(int index)
     {
         if (index < currentSetIndex)
         {
             return "completed";
         }
 
-
-        if (index == currentSetIndex)
+        if (index == displayedSetIndex)
         {
-            return "active";
+            return IsPreviewingSet ? "preview" : "active";
         }
 
-
-        return "";
+        return index == currentSetIndex ? "current" : string.Empty;
     }
 
 
@@ -842,7 +801,7 @@
     private void FinishWorkout()
     {
         Navigation.NavigateTo(
-            "/my-profil"
+            "/traening-log"
         );
     }
 

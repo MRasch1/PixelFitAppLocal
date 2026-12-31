@@ -1,0 +1,305 @@
+.training-page {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    color: #fff;
+    background-image: linear-gradient(rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.94)), url("images/TrainingProgramsBackground.webp");
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    -webkit-overflow-scrolling: touch;
+}
+
+.training-content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 28px 16px 60px;
+    box-sizing: border-box;
+}
+
+.top-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 36px;
+}
+
+.back-button {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    background: rgba(20, 20, 20, 0.88);
+    color: #fff;
+    font-size: 34px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateX(-15px);
+    animation: logBackEnter 0.4s ease-out forwards;
+    animation-delay: 0.05s;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.back-button:active {
+    transform: scale(0.88);
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.brand-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+    opacity: 0;
+    transform: translateY(-12px);
+    animation: logLogoEnter 0.5s ease-out forwards;
+    animation-delay: 0.12s;
+}
+
+.brand-logo {
+    width: 44px;
+    height: auto;
+    object-fit: contain;
+    animation: logLogoFloat 3s ease-in-out infinite;
+}
+
+.brand-header span {
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: 4px;
+}
+
+.training-header {
+    margin-bottom: 28px;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: logContentEnter 0.55s ease-out forwards;
+    animation-delay: 0.22s;
+}
+
+.eyebrow {
+    margin: 0 0 9px;
+    color: rgba(255, 255, 255, 0.58);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+.training-header h1 {
+    margin: 0;
+    color: #fff;
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1.1;
+}
+
+.subtitle {
+    margin: 12px 0 0;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.form-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 30px;
+    padding: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(24, 24, 24, 0.96), rgba(10, 10, 10, 0.96));
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+}
+
+.form-card label {
+    margin-top: 8px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.form-card input {
+    width: 100%;
+    min-height: 50px;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    outline: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 16px;
+    color-scheme: dark;
+}
+
+.form-card input::placeholder {
+    color: rgba(255, 255, 255, 0.42);
+}
+
+.form-card input:focus {
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+.save-button {
+    min-height: 56px;
+    margin-top: 10px;
+    padding: 15px;
+    border: 0;
+    border-radius: 15px;
+    background: #fff;
+    color: #111;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(15px) scale(0.96);
+    animation: logButtonEnter 0.5s ease-out forwards;
+    animation-delay: 0.36s;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.save-button:active:not(:disabled) {
+    transform: scale(0.95);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.save-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.status-message {
+    margin: 4px 0;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.section-title {
+    margin: 0 0 14px;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: logContentEnter 0.45s ease-out forwards;
+    animation-delay: 0.48s;
+}
+
+.program-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.program-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 17px;
+    background: rgba(18, 18, 18, 0.94);
+    color: #fff;
+    opacity: 0;
+    transform: translateY(22px) scale(0.97);
+    animation: logCardEnter 0.55s ease-out forwards;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.program-card:nth-child(1) { animation-delay: 0.58s; }
+.program-card:nth-child(2) { animation-delay: 0.68s; }
+.program-card:nth-child(3) { animation-delay: 0.78s; }
+.program-card:nth-child(4) { animation-delay: 0.88s; }
+.program-card:nth-child(n+5) { animation-delay: 0.98s; }
+
+.program-card:active {
+    transform: scale(0.97);
+    border-color: rgba(255, 255, 255, 0.28);
+    box-shadow: 0 7px 18px rgba(0, 0, 0, 0.42);
+}
+
+.program-icon {
+    flex-shrink: 0;
+    font-size: 25px;
+}
+
+.program-info {
+    min-width: 0;
+}
+
+.program-info h2 {
+    margin: 0 0 5px;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 850;
+}
+
+.program-info p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.66);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.program-info .exercise-summary {
+    margin-top: 8px;
+    color: rgba(255, 255, 255, 0.82);
+    white-space: pre-line;
+}
+
+@keyframes logBackEnter {
+    from { opacity: 0; transform: translateX(-15px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes logLogoEnter {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes logContentEnter {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes logButtonEnter {
+    from { opacity: 0; transform: translateY(15px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes logCardEnter {
+    from { opacity: 0; transform: translateY(22px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes logLogoFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -1,13 +1,10 @@
-﻿@page "/my-profil"
+﻿@using PixelFit_Local.Models;
+@page "/"
+@page "/my-profil"
 
-@using System.Net
-@using System.Net.Http.Headers
-@using System.Net.Http.Json
-@using PixelFit.DTOS.Food
-@using PixelFit.DTOS.Nutrition
-@using PixelFit.DTOS.Training
-
-@inject HttpClient Http
+@using PixelFit.Service
+@inject LocalFoodService LocalFoodService
+@inject LocalTrainingService TrainingService
 @inject NavigationManager Navigation
 
 
@@ -15,7 +12,6 @@
 
     <div class="profil-container">
          
-
         <div class="profil-brand">
 
             <img src="images/PixelFitLogo.png"
@@ -31,175 +27,44 @@
         <div class="profil-overskrift">
 
             <p class="overtekst">
-                MIN PROFIL
+                DIN OVERSIGT
             </p>
 
             <h1>
-                Velkommen tilbage
+                Velkommen til PixelFit
             </h1>
 
             <p>
                 Hold styr på din træning, kost og udvikling.
             </p>
 
+            <div class="offline-badge">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                Offline-First Mode
+            </div>
+
         </div>
 
 
 
         <div class="today-section">
-
-            @if (loadingTraining)
-            {
-                <div class="today-workout-card loading">
-
-                    <div class="today-top">
-
-                        <div class="today-heading">
-
-                            <span class="today-icon">
-                                🏋️
-                            </span>
-
-                            <span class="today-label">
-                                DAGENS TRÆNING
-                            </span>
-
-                        </div>
-
+            <button class="today-workout-card" @onclick="OpenTodaysTraining">
+                <div class="today-top">
+                    <div class="today-heading">
+                        <span class="today-icon">🏋️</span>
+                        <span class="today-label">TRÆNING</span>
                     </div>
-
-
-                    <div class="today-main">
-
-                        <h2>
-                            Henter...
-                        </h2>
-
-                        <p>
-                            Finder dagens træning
-                        </p>
-
-                    </div>
-
+                    <span class="today-arrow">›</span>
                 </div>
-            }
-            else if (todayTrainingDay != null)
-            {
-                <button class="today-workout-card"
-                        @onclick="OpenTodayTraining">
-
-                    <div class="today-top">
-
-                        <div class="today-heading">
-
-                            <span class="today-icon">
-                                🏋️
-                            </span>
-
-                            <span class="today-label">
-                                DAGENS TRÆNING
-                            </span>
-
-                        </div>
-
-                        <span class="today-arrow">
-                            ›
-                        </span>
-
-                    </div>
-
-
-                    <div class="today-main">
-
-                        <h2>
-                            @GetDisplayDayName(
-                            todayTrainingDay.DayName
-                                                )
-                    </h2>
-
-
-                    <p class="today-workout-info">
-
-                        @if (todayExercises.Count == 0)
-                            {
-                                <span>
-                                    Ingen øvelser valgt endnu
-                                </span>
-                            }
-                            else
-                            {
-                                <span>
-                                    @(todayExercises.Count == 1
-                                                                ? "1 øvelse"
-                                                                : $"{todayExercises.Count} øvelser")
-                        </span>
-
-
-                        @if (todayEstimatedMinutes > 0)
-                                {
-                                    <span class="today-info-dot">
-                                        •
-                                    </span>
-
-                                    <span>
-                                        ca. @todayEstimatedMinutes min
-                                    </span>
-                                }
-                            }
-
-                        </p>
-
-                    </div>
-
-
-                    <div class="today-start">
-
-                        <span class="today-start-icon">
-                            ▶
-                        </span>
-
-                        START TRÆNING
-
-                    </div>
-
-                </button>
-            }
-            else
-            {
-                <div class="today-workout-card rest-day">
-
-                    <div class="today-top">
-
-                        <div class="today-heading">
-
-                            <span class="today-icon">
-                                😴
-                            </span>
-
-                            <span class="today-label">
-                                DAGENS TRÆNING
-                            </span>
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="today-main">
-
-                        <h2>
-                            Hviledag
-                        </h2>
-
-                        <p>
-                            Ingen træning planlagt i dag
-                        </p>
-
-                    </div>
-
+                <div class="today-main">
+                    <h2>@(todayTrainingDayId.HasValue ? todayTrainingDayName : "Ingen planlagt træning")</h2>
+                    <p>@(todayTrainingDayId.HasValue ? todayTrainingProgramName : latestWorkoutMessage)</p>
                 </div>
-            }
-
+                <div class="today-start">
+                    <span class="today-start-icon">＋</span>
+                    @(todayTrainingDayId.HasValue ? "START DAGENS TRÆNING" : "SE TRÆNINGSPROGRAMMER")
+                </div>
+            </button>
         </div>
 
 
@@ -223,13 +88,13 @@
                         </span>
 
 
-                        @if (loadingCalories || loadingNutrition)
+                        @if (loadingNutrition)
                         {
                             <p>
-                                Henter dagens kost...
+                                Henter dagens kost fra lokal database...
                             </p>
                         }
-                        else if (hasCalorieGoal)
+                        else
                         {
                             <p>
 
@@ -248,12 +113,6 @@
 
                             </p>
                         }
-                        else
-                        {
-                            <p>
-                                Intet kaloriemål valgt endnu
-                            </p>
-                        }
 
                     </div>
 
@@ -262,7 +121,7 @@
 
                 <div class="calorie-right">
 
-                    @if (loadingCalories || loadingNutrition)
+                    @if (loadingNutrition)
                     {
                         <strong>
                             ...
@@ -373,7 +232,7 @@
 
 
             <button class="menu-kort"
-                    @onclick="GaaTilTraeningsprogrammer">
+                    @onclick="GaaTilTraeningslog">
 
                 <div class="menu-venstre">
 
@@ -384,11 +243,11 @@
                     <div>
 
                         <h3>
-                            Træningsprogrammer
+                            Træningslog
                         </h3>
 
                         <p>
-                            Opret og administrer dine programmer
+                            Registrer og gennemse dine træninger lokalt
                         </p>
 
                     </div>
@@ -401,9 +260,23 @@
 
             </button>
 
+            <button class="menu-kort"
+                    @onclick="GaaTilTraeningsprogrammer">
+
+                <div class="menu-venstre">
+                    <span class="menu-ikon">📋</span>
+                    <div>
+                        <h3>Træningsprogrammer</h3>
+                        <p>Opret og gem dine træningsdage på denne enhed</p>
+                    </div>
+                </div>
+
+                <span class="pil">›</span>
+            </button>
+
         </div>
 
-        
+
 
         <div class="menu-sektion development-section">
 
@@ -476,79 +349,11 @@
             </button>
 
 
-            <!-- VÆGT -->
-
-            <button class="menu-kort"
-                    @onclick="GaaTilVaegt">
-
-                <div class="menu-venstre">
-
-                    <span class="menu-ikon">
-                        ⚖️
-                    </span>
-
-                    <div>
-
-                        <h3>
-                            Vægt
-                        </h3>
-
-                        <p>
-                            Følg din vægtudvikling
-                        </p>
-
-                    </div>
-
-                </div>
-
-                <span class="pil">
-                    ›
-                </span>
-
-            </button>
-
-
-            <!-- STATISTIK -->
-
-            <button class="menu-kort"
-                    @onclick="GaaTilStatistik">
-
-                <div class="menu-venstre">
-
-                    <span class="menu-ikon">
-                        📊
-                    </span>
-
-                    <div>
-
-                        <h3>
-                            Statistik
-                        </h3>
-
-                        <p>
-                            Se din udvikling over tid
-                        </p>
-
-                    </div>
-
-                </div>
-
-                <span class="pil">
-                    ›
-                </span>
-
-            </button>
-
         </div>
 
 
 
-        <button class="logout-knap"
-                @onclick="LogUd">
-
-            LOG UD
-
-        </button>
+        <p class="offline-badge">Appen er lokal · dine data gemmes kun på denne enhed</p>
 
     </div>
 
@@ -558,397 +363,80 @@
 @code
 {
 
-    private bool loadingTraining = true;
-
-    private TrainingDayResponse? todayTrainingDay;
-
-    private List<TrainingDayExerciseResponse> todayExercises =
-        new();
-
-    private int todayEstimatedMinutes = 0;
-
-
-
-    private bool loadingCalories = true;
-
-    private bool hasCalorieGoal = false;
-
-    private int dailyCalorieGoal = 0;
-
-
+    private string latestWorkoutMessage = "Ingen træning registreret endnu";
+    private int? todayTrainingDayId;
+    private string todayTrainingDayName = string.Empty;
+    private string todayTrainingProgramName = string.Empty;
 
     private bool loadingNutrition = true;
 
-    private DailyNutritionResponse todayNutrition =
+    private bool hasCalorieGoal = false;
+
+    private int dailyCalorieGoal = 2000;
+
+    private DailyNutritionSummary todayNutrition =
         new();
-
-
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadTodayTraining();
-
-        await LoadCalorieProfile();
-
-        await LoadTodayNutrition();
+        await LoadLocalTraining();
+        await LoadLocalNutrition();
     }
 
 
 
-    private async Task<string?> GetToken()
+    private async Task LoadLocalTraining()
     {
-        var token =
-            await SecureStorage.Default.GetAsync(
-                "auth_token"
-            );
-
-
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            Navigation.NavigateTo(
-                "/login"
-            );
-
-            return null;
-        }
-
-
-        Http.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue(
-                "Bearer",
-                token
-            );
-
-
-        return token;
-    }
-
-
-
-    private async Task LoadTodayTraining()
-    {
-        loadingTraining = true;
-
-        todayEstimatedMinutes = 0;
-
-
         try
         {
-            var token =
-                await GetToken();
-
-
-            if (token == null)
+            var recentWorkouts = await TrainingService.GetRecentWorkoutsAsync(1);
+            if (recentWorkouts.Count > 0)
             {
-                return;
+                var latest = recentWorkouts[0];
+                latestWorkoutMessage = $"Senest: {latest.MuscleGroups} · {latest.Date:d. MMM}";
             }
 
-
-            var todayName =
-                GetApiDayName(
-                    DateTime.Now.DayOfWeek
-                );
-
-
-            var programs =
-                await Http.GetFromJsonAsync<
-                    List<TrainingProgramResponse>>(
-                        "api/TrainingPrograms"
-                    )
-                ??
-                new List<TrainingProgramResponse>();
-
-
-            todayTrainingDay =
-                null;
-
-
-            todayExercises =
-                new List<TrainingDayExerciseResponse>();
-
-
-            todayEstimatedMinutes =
-                0;
-
-
-            foreach (var program in programs)
+            var todayTraining = await TrainingService.GetTodaysTrainingDayAsync();
+            if (todayTraining != null)
             {
-                var days =
-                    await Http.GetFromJsonAsync<
-                        List<TrainingDayResponse>>(
-                            $"api/TrainingDays/program/{program.Id}"
-                        )
-                    ??
-                    new List<TrainingDayResponse>();
-
-
-                var matchingDay =
-                    days.FirstOrDefault(
-                        day =>
-                            string.Equals(
-                                day.DayName,
-                                todayName,
-                                StringComparison.OrdinalIgnoreCase
-                            )
-                    );
-
-
-                if (matchingDay == null)
-                {
-                    continue;
-                }
-
-
-                todayTrainingDay =
-                    matchingDay;
-
-
-                todayExercises =
-                    await Http.GetFromJsonAsync<
-                        List<TrainingDayExerciseResponse>>(
-                            $"api/TrainingDayExercises/day/{matchingDay.Id}"
-                        )
-                    ??
-                    new List<TrainingDayExerciseResponse>();
-
-
-                todayEstimatedMinutes =
-                    await CalculateEstimatedWorkoutTime();
-
-
-                break;
+                todayTrainingDayId = todayTraining.Id;
+                todayTrainingDayName = LocalTrainingService.GetDisplayDayName(todayTraining.DayName);
+                todayTrainingProgramName = todayTraining.Program.Name;
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine(
-                $"Kunne ikke hente dagens træning: {ex.Message}"
-            );
-
-
-            todayTrainingDay =
-                null;
-
-
-            todayExercises =
-                new List<TrainingDayExerciseResponse>();
-
-
-            todayEstimatedMinutes =
-                0;
-        }
-        finally
-        {
-            loadingTraining = false;
+            Console.WriteLine($"Kunne ikke hente lokal træning: {ex.Message}");
+            latestWorkoutMessage = "Træningshistorikken kunne ikke indlæses.";
         }
     }
 
 
 
-    private async Task<int> CalculateEstimatedWorkoutTime()
-    {
-        if (todayExercises.Count == 0)
-        {
-            return 0;
-        }
-
-
-        const int secondsPerSet = 45;
-
-        const int secondsBetweenExercises = 60;
-
-
-        var totalSeconds = 0;
-
-        var exercisesWithSets = 0;
-
-
-        foreach (var exercise in todayExercises)
-        {
-            try
-            {
-                var sets =
-                    await Http.GetFromJsonAsync<
-                        List<ExerciseSetResponse>>(
-                            $"api/ExerciseSets/exercise/{exercise.Id}"
-                        )
-                    ??
-                    new List<ExerciseSetResponse>();
-
-
-                if (sets.Count == 0)
-                {
-                    continue;
-                }
-
-
-                exercisesWithSets++;
-
-
-                totalSeconds +=
-                    sets.Count *
-                    secondsPerSet;
-
-
-                for (var i = 0;
-                     i < sets.Count - 1;
-                     i++)
-                {
-                    totalSeconds +=
-                        sets[i].RestBetweenSets;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(
-                    $"Kunne ikke beregne tid for øvelse {exercise.Id}: {ex.Message}"
-                );
-            }
-        }
-
-
-        if (exercisesWithSets > 1)
-        {
-            totalSeconds +=
-                (exercisesWithSets - 1) *
-                secondsBetweenExercises;
-        }
-
-
-        return (int)Math.Ceiling(
-            totalSeconds / 60.0
-        );
-    }
-
-
-
-    private async Task LoadCalorieProfile()
-    {
-        loadingCalories = true;
-
-        hasCalorieGoal = false;
-
-        dailyCalorieGoal = 0;
-
-
-        try
-        {
-            var token =
-                await GetToken();
-
-
-            if (token == null)
-            {
-                return;
-            }
-
-
-            var response =
-                await Http.GetAsync(
-                    "api/UserProfile/me"
-                );
-
-
-            if (response.StatusCode ==
-                HttpStatusCode.NotFound)
-            {
-                return;
-            }
-
-
-            if (!response.IsSuccessStatusCode)
-            {
-                Console.WriteLine(
-                    $"Kunne ikke hente kalorieprofil. Status: {response.StatusCode}"
-                );
-
-                return;
-            }
-
-
-            var profile =
-                await response.Content
-                    .ReadFromJsonAsync<
-                        UserProfileResponse>();
-
-
-            if (profile == null)
-            {
-                return;
-            }
-
-
-            dailyCalorieGoal =
-                profile.DailyCalorieGoal;
-
-
-            hasCalorieGoal =
-                dailyCalorieGoal > 0;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(
-                $"Kunne ikke hente kalorieprofil: {ex.Message}"
-            );
-        }
-        finally
-        {
-            loadingCalories = false;
-        }
-    }
-
-
-
-    private async Task LoadTodayNutrition()
+    private async Task LoadLocalNutrition()
     {
         loadingNutrition = true;
 
-
         try
         {
-            var token =
-                await GetToken();
-
-
-            if (token == null)
+            var nutrition = await LocalFoodService.GetTodayNutritionAsync();
+            dailyCalorieGoal = nutrition.DailyCalorieGoal;
+            todayNutrition = new DailyNutritionSummary
             {
-                return;
-            }
+                TotalCalories = nutrition.TotalCalories,
+                RemainingCalories = nutrition.RemainingCalories,
+                Protein = nutrition.Protein,
+                Carbs = nutrition.Carbs,
+                Fat = nutrition.Fat,
+                Fiber = nutrition.Fiber
+            };
 
-
-            var result =
-                await Http.GetFromJsonAsync<
-                    DailyNutritionResponse>(
-                        "api/Nutrition/today"
-                    );
-
-
-            todayNutrition =
-                result ??
-                new DailyNutritionResponse();
-
-
-            // Hvis Nutrition endpointet allerede sender
-            // kaloriemålet bruger vi det som fallback.
-            if (dailyCalorieGoal <= 0 &&
-                todayNutrition.DailyCalorieGoal > 0)
-            {
-                dailyCalorieGoal =
-                    todayNutrition.DailyCalorieGoal;
-
-                hasCalorieGoal =
-                    true;
-            }
+            hasCalorieGoal = nutrition.DailyCalorieGoal > 0;
         }
         catch (Exception ex)
         {
-            Console.WriteLine(
-                $"Kunne ikke hente dagens kost: {ex.Message}"
-            );
-
-
-            todayNutrition =
-                new DailyNutritionResponse();
+            Console.WriteLine($"Kunne ikke hente lokal kost: {ex.Message}");
+            todayNutrition = new DailyNutritionSummary();
         }
         finally
         {
@@ -958,79 +446,22 @@
 
 
 
-    private string GetApiDayName(
-        DayOfWeek day)
+    private void GaaTilTraeningslog()
     {
-        return day switch
-        {
-            DayOfWeek.Monday =>
-                "Mandag",
-
-            DayOfWeek.Tuesday =>
-                "Tirsdag",
-
-            DayOfWeek.Wednesday =>
-                "Onsdag",
-
-            DayOfWeek.Thursday =>
-                "Torsdag",
-
-            DayOfWeek.Friday =>
-                "Fredag",
-
-            DayOfWeek.Saturday =>
-                "Loerdag",
-
-            DayOfWeek.Sunday =>
-                "Soendag",
-
-            _ =>
-                ""
-        };
+        Navigation.NavigateTo("/traening-log");
     }
 
-
-
-    private string GetDisplayDayName(
-        string dayName)
+    private void OpenTodaysTraining()
     {
-        return dayName switch
-        {
-            "Loerdag" =>
-                "Lørdag",
-
-            "Soendag" =>
-                "Søndag",
-
-            _ =>
-                dayName
-        };
+        Navigation.NavigateTo(todayTrainingDayId.HasValue
+            ? $"/workout/{todayTrainingDayId.Value}"
+            : "/traeningsprogrammer");
     }
-
-
-
-    private void OpenTodayTraining()
-    {
-        if (todayTrainingDay == null)
-        {
-            return;
-        }
-
-
-        Navigation.NavigateTo(
-            $"/workout/{todayTrainingDay.Id}"
-        );
-    }
-
-
 
     private void GaaTilTraeningsprogrammer()
     {
-        Navigation.NavigateTo(
-            "/traeningsprogrammer"
-        );
+        Navigation.NavigateTo("/traeningsprogrammer");
     }
-
 
     private void GaaTilKalorier()
     {
@@ -1048,32 +479,5 @@
     }
 
 
-    private void GaaTilVaegt()
-    {
-        Navigation.NavigateTo(
-            "/vaegt"
-        );
-    }
 
-
-    private void GaaTilStatistik()
-    {
-        Navigation.NavigateTo(
-            "/statistik"
-        );
-    }
-
-
-
-    private void LogUd()
-    {
-        SecureStorage.Default.Remove(
-            "auth_token"
-        );
-
-
-        Navigation.NavigateTo(
-            "/login"
-        );
-    }
 }

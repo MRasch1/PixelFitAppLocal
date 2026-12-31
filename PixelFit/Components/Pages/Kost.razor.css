@@ -436,6 +436,12 @@
         white-space: nowrap;
     }
 
+.food-brand {
+    display: block;
+    margin: -2px 0 5px;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 10px;
+}
 
     .food-main p {
         margin: 0;

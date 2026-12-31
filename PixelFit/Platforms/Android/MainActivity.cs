@@ -21,7 +21,14 @@ namespace PixelFit
         {
             base.OnCreate(savedInstanceState);
 
-            Window?.SetStatusBarColor(Android.Graphics.Color.Black);
+#if DEBUG
+            System.Diagnostics.Debug.WriteLine("MainActivity created");
+#endif
+
+            if (!OperatingSystem.IsAndroidVersionAtLeast(35))
+            {
+                Window?.SetStatusBarColor(Android.Graphics.Color.Black);
+            }
         }
     }
 }

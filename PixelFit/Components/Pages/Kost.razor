@@ -1,11 +1,9 @@
 ﻿@page "/kost"
 
-@using System.Net.Http.Headers
-@using System.Net.Http.Json
 @using PixelFit.DTOS.Food
-@using PixelFit.DTOS.Nutrition
+@using PixelFit.Service
 
-@inject HttpClient Http
+@inject LocalFoodService LocalFoodService
 @inject NavigationManager Navigation
 
 
@@ -263,8 +261,13 @@
                                             @item.Name
                                         </h3>
 
+                                        @if (!string.IsNullOrWhiteSpace(item.Brand))
+                                        {
+                                            <span class="food-brand">@item.Brand</span>
+                                        }
+
                                         <p>
-                                            @item.Calories kcal
+                                            @item.Grams g · @item.Calories kcal
                                             ·
                                             @item.Protein.ToString("0.#")g protein
                                             ·
@@ -336,55 +339,16 @@
     private async Task LoadNutrition()
     {
         loading = true;
-
         message = "";
-
 
         try
         {
-            var token =
-                await SecureStorage.Default.GetAsync(
-                    "auth_token"
-                );
-
-
-            if (string.IsNullOrWhiteSpace(token))
-            {
-                Navigation.NavigateTo(
-                    "/login"
-                );
-
-                return;
-            }
-
-
-            Http.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue(
-                    "Bearer",
-                    token
-                );
-
-
-            var result =
-                await Http.GetFromJsonAsync<
-                    DailyNutritionResponse>(
-                        "api/Nutrition/today"
-                    );
-
-
-            nutrition =
-                result ??
-                new DailyNutritionResponse();
+            nutrition = await LocalFoodService.GetTodayNutritionAsync();
         }
         catch (Exception ex)
         {
-            Console.WriteLine(
-                ex
-            );
-
-
-            message =
-                "Kunne ikke hente dagens kost.";
+            Console.WriteLine(ex);
+            message = "Kunne ikke hente dagens kost fra den lokale database.";
         }
         finally
         {
@@ -425,32 +389,23 @@
     }
 
 
-    private async Task DeleteFood(
-        int foodItemId)
+    private async Task DeleteFood(int foodItemId)
     {
         try
         {
-            var response =
-                await Http.DeleteAsync(
-                    $"api/Nutrition/food/{foodItemId}"
-                );
-
-
-            if (!response.IsSuccessStatusCode)
+            var deleted = await LocalFoodService.DeleteFoodItemAsync(foodItemId);
+            if (!deleted)
             {
+                message = "Madvaren blev ikke fundet.";
                 return;
             }
 
-
-            // Genindlæser dagens kost
-            // så kcal og makroer opdateres
             await LoadNutrition();
         }
         catch (Exception ex)
         {
-            Console.WriteLine(
-                ex
-            );
+            Console.WriteLine(ex);
+            message = "Madvaren kunne ikke slettes fra den lokale database.";
         }
     }
 

@@ -1,10 +1,9 @@
 ﻿@page "/training-day-exercise/{Id:int}"
 
-@using System.Net.Http.Headers
-@using System.Net.Http.Json
 @using PixelFit.DTOS.Training
+@using PixelFit.Service
 
-@inject HttpClient Http
+@inject LocalTrainingService TrainingService
 @inject NavigationManager Navigation
 
 
@@ -298,136 +297,25 @@
 
         try
         {
-            var token =
-                await SecureStorage.Default.GetAsync(
-                    "auth_token"
-                );
-
-
-            if (string.IsNullOrWhiteSpace(token))
-            {
-                Navigation.NavigateTo(
-                    "/login"
-                );
-
-                return;
-            }
-
-
-            Http.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue(
-                    "Bearer",
-                    token
-                );
-
-
-
-            // Vi finder øvelsen ved at gennemgå brugerens
-            // programmer og træningsdage.
-            var programs =
-                await Http.GetFromJsonAsync<
-                    List<TrainingProgramResponse>>(
-                        "api/TrainingPrograms"
-                    )
-                ??
-                new List<TrainingProgramResponse>();
-
-
-            TrainingDayExerciseResponse?
-                selectedExercise = null;
-
-
-            foreach (var program in programs)
-            {
-                var days =
-                    await Http.GetFromJsonAsync<
-                        List<TrainingDayResponse>>(
-                            $"api/TrainingDays/program/{program.Id}"
-                        )
-                    ??
-                    new List<TrainingDayResponse>();
-
-
-                foreach (var day in days)
-                {
-                    var exercises =
-                        await Http.GetFromJsonAsync<
-                            List<TrainingDayExerciseResponse>>(
-                                $"api/TrainingDayExercises/day/{day.Id}"
-                            )
-                        ??
-                        new List<TrainingDayExerciseResponse>();
-
-
-                    selectedExercise =
-                        exercises.FirstOrDefault(
-                            x => x.Id == Id
-                        );
-
-
-                    if (selectedExercise != null)
-                    {
-                        trainingDayId =
-                            day.Id;
-
-                        break;
-                    }
-                }
-
-
-                if (selectedExercise != null)
-                {
-                    break;
-                }
-            }
-
-
+            var selectedExercise = await TrainingService.GetTrainingDayExerciseAsync(Id);
             if (selectedExercise == null)
             {
-                message =
-                    "Øvelsen blev ikke fundet.";
-
+                message = "Øvelsen blev ikke fundet.";
                 return;
             }
 
+            trainingDayId = selectedExercise.TrainingDayId;
+            exerciseName = selectedExercise.ExerciseName;
+            imageUrl = selectedExercise.ImageUrl;
 
-            exerciseName =
-                selectedExercise.ExerciseName;
-
-
-            imageUrl =
-                selectedExercise.ImageUrl;
-
-
-
-            var existingSets =
-                await Http.GetFromJsonAsync<
-                    List<ExerciseSetResponse>>(
-                        $"api/ExerciseSets/exercise/{Id}"
-                    )
-                ??
-                new List<ExerciseSetResponse>();
-
-
-            sets =
-                existingSets
-                    .Select(set =>
-                        new EditableExerciseSet
-                        {
-                            Id =
-                                set.Id,
-
-                            Reps =
-                                set.Reps,
-
-                            Weight =
-                                set.Weight,
-
-                            RestBetweenSets =
-                                set.RestBetweenSets
-                        }
-                    )
-                    .ToList();
+            var existingSets = await TrainingService.GetExerciseSetsAsync(Id);
+            sets = existingSets.Select(set => new EditableExerciseSet
+            {
+                Id = set.Id,
+                Reps = set.Reps,
+                Weight = set.Weight,
+                RestBetweenSets = set.RestBetweenSets
+            }).ToList();
         }
         catch (Exception ex)
         {
@@ -482,41 +370,10 @@
 
                 actionMessage = "";
 
-
-                var token =
-                    await SecureStorage.Default.GetAsync(
-                        "auth_token"
-                    );
-
-
-                if (string.IsNullOrWhiteSpace(token))
+                var deleted = await TrainingService.DeleteExerciseSetAsync(set.Id);
+                if (!deleted)
                 {
-                    Navigation.NavigateTo(
-                        "/login"
-                    );
-
-                    return;
-                }
-
-
-                Http.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue(
-                        "Bearer",
-                        token
-                    );
-
-
-                var response =
-                    await Http.DeleteAsync(
-                        $"api/ExerciseSets/{set.Id}"
-                    );
-
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    actionMessage =
-                        "Sættet kunne ikke slettes.";
-
+                    actionMessage = "Sættet kunne ikke slettes.";
                     return;
                 }
             }
@@ -607,114 +464,16 @@
         try
         {
             isSaving = true;
-
-
-            var token =
-                await SecureStorage.Default.GetAsync(
-                    "auth_token"
-                );
-
-
-            if (string.IsNullOrWhiteSpace(token))
+            var savedSets = await TrainingService.SaveExerciseSetsAsync(Id, sets);
+            sets = savedSets.Select(set => new EditableExerciseSet
             {
-                Navigation.NavigateTo(
-                    "/login"
-                );
+                Id = set.Id,
+                Reps = set.Reps,
+                Weight = set.Weight,
+                RestBetweenSets = set.RestBetweenSets
+            }).ToList();
 
-                return;
-            }
-
-
-            Http.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue(
-                    "Bearer",
-                    token
-                );
-
-
-            foreach (var set in sets)
-            {
-
-                if (set.Id == 0)
-                {
-                    var response =
-                        await Http.PostAsJsonAsync(
-                            "api/ExerciseSets",
-                            new
-                            {
-                                TrainingDayExerciseId =
-                                    Id,
-
-                                Reps =
-                                    set.Reps,
-
-                                Weight =
-                                    set.Weight,
-
-                                RestBetweenSets =
-                                    set.RestBetweenSets
-                            }
-                        );
-
-
-                    if (!response.IsSuccessStatusCode)
-                    {
-                        actionMessage =
-                            "Et eller flere sæt kunne ikke gemmes.";
-
-                        return;
-                    }
-
-
-                    var created =
-                        await response.Content
-                            .ReadFromJsonAsync<
-                                ExerciseSetResponse>();
-
-
-                    if (created != null)
-                    {
-                        set.Id =
-                            created.Id;
-                    }
-                }
-
-
-                else
-                {
-                    var response =
-                        await Http.PutAsJsonAsync(
-                            $"api/ExerciseSets/{set.Id}",
-                            new
-                            {
-                                TrainingDayExerciseId =
-                                    Id,
-
-                                Reps =
-                                    set.Reps,
-
-                                Weight =
-                                    set.Weight,
-
-                                RestBetweenSets =
-                                    set.RestBetweenSets
-                            }
-                        );
-
-
-                    if (!response.IsSuccessStatusCode)
-                    {
-                        actionMessage =
-                            "Et eller flere sæt kunne ikke opdateres.";
-
-                        return;
-                    }
-                }
-            }
-
-
-            actionMessage =
-                "Sæt gemt ✓";
+            actionMessage = "Sæt gemt ✓";
         }
         catch (Exception ex)
         {

@@ -1,0 +1,7 @@
+﻿{
+  "solution_name": "OfflineApp",
+  "target_framework": ".NET 9 Preview",
+  "platform": "MAUI",
+  "architecture": "Offline-First",
+  "storage": "Local SQLite / SecureStorage"
+}

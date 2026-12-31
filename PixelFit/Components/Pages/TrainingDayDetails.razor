@@ -1,10 +1,9 @@
 ﻿@page "/training-day/{Id:int}"
 
-@using System.Net.Http.Headers
-@using System.Net.Http.Json
 @using PixelFit.DTOS.Training
+@using PixelFit.Service
 
-@inject HttpClient Http
+@inject LocalTrainingService TrainingService
 @inject NavigationManager Navigation
 
 
@@ -114,9 +113,12 @@
                             <button class="exercise-card"
                                     @onclick="() => OpenExerciseSetup(exercise.Id)">
 
-                                <img src="@exercise.ImageUrl"
-                                     alt="@exercise.ExerciseName"
-                                     class="exercise-image" />
+                                @if (!string.IsNullOrWhiteSpace(exercise.ImageUrl))
+                                {
+                                    <img src="@exercise.ImageUrl"
+                                         alt="@exercise.ExerciseName"
+                                         class="exercise-image" />
+                                }
 
                                 <div class="exercise-info">
 
@@ -234,109 +236,17 @@
 
         try
         {
-            var token =
-                await SecureStorage.Default.GetAsync(
-                    "auth_token"
-                );
-
-
-            if (string.IsNullOrWhiteSpace(token))
-            {
-                Navigation.NavigateTo(
-                    "/login"
-                );
-
-                return;
-            }
-
-
-            Http.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue(
-                    "Bearer",
-                    token
-                );
-
-
-
-            var programs =
-                await Http.GetFromJsonAsync<
-                    List<TrainingProgramResponse>>(
-                        "api/TrainingPrograms"
-                    );
-
-
-
-            TrainingDayResponse? currentDay =
-                null;
-
-
-            if (programs != null)
-            {
-                foreach (var program in programs)
-                {
-                    var days =
-                        await Http.GetFromJsonAsync<
-                            List<TrainingDayResponse>>(
-                                $"api/TrainingDays/program/{program.Id}"
-                            );
-
-
-                    currentDay =
-                        days?
-                            .FirstOrDefault(
-                                day =>
-                                    day.Id == Id
-                            );
-
-
-                    if (currentDay != null)
-                    {
-                        trainingProgramId =
-                            program.Id;
-
-                        break;
-                    }
-                }
-            }
-
-
+            var currentDay = await TrainingService.GetTrainingDayAsync(Id);
             if (currentDay == null)
             {
-                message =
-                    "Træningsdagen blev ikke fundet.";
-
+                message = "Træningsdagen blev ikke fundet.";
                 return;
             }
 
-
-            dayName =
-                currentDay.DayName;
-
-
-
-            var exercises =
-                await Http.GetFromJsonAsync<
-                    List<TrainingDayExerciseResponse>>(
-                        $"api/TrainingDayExercises/day/{Id}"
-                    );
-
-
-            selectedExercises =
-                exercises ??
-                new List<TrainingDayExerciseResponse>();
-
-
-
-            var muscles =
-                await Http.GetFromJsonAsync<
-                    List<MuscleGroupResponse>>(
-                        "api/MuscleGroups"
-                    );
-
-
-            muscleGroups =
-                muscles ??
-                new List<MuscleGroupResponse>();
+            trainingProgramId = currentDay.TrainingProgramId;
+            dayName = LocalTrainingService.GetDisplayDayName(currentDay.DayName);
+            selectedExercises = await TrainingService.GetTrainingDayExercisesAsync(Id);
+            muscleGroups = await TrainingService.GetMuscleGroupsAsync();
         }
         catch (Exception ex)
         {
