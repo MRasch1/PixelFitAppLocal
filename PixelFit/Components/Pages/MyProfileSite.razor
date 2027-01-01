@@ -1,6 +1,6 @@
 ﻿@using PixelFit_Local.Models;
 @page "/"
-@page "/my-profil"
+@page "/profile"
 
 @using PixelFit.Service
 @inject LocalFoodService LocalFoodService
@@ -8,14 +8,14 @@
 @inject NavigationManager Navigation
 
 
-<div class="profil-side">
+<div class="profile-page">
 
-    <div class="profil-container">
-         
-        <div class="profil-brand">
+    <div class="profile-container">
+
+        <div class="profile-brand">
 
             <img src="images/PixelFitLogo.png"
-                 class="profil-logo"
+                 class="profile-logo"
                  alt="PixelFit Logo" />
 
             <span>PIXELFIT</span>
@@ -24,18 +24,18 @@
 
 
 
-        <div class="profil-overskrift">
+        <div class="profile-heading">
 
-            <p class="overtekst">
-                DIN OVERSIGT
+            <p class="eyebrow-label">
+                YOUR DASHBOARD
             </p>
 
             <h1>
-                Velkommen til PixelFit
+                Welcome to PixelFit
             </h1>
 
             <p>
-                Hold styr på din træning, kost og udvikling.
+                Track your workouts, nutrition, and progress.
             </p>
 
             <div class="offline-badge">
@@ -52,17 +52,17 @@
                 <div class="today-top">
                     <div class="today-heading">
                         <span class="today-icon">🏋️</span>
-                        <span class="today-label">TRÆNING</span>
+                        <span class="today-label">WORKOUT</span>
                     </div>
                     <span class="today-arrow">›</span>
                 </div>
                 <div class="today-main">
-                    <h2>@(todayTrainingDayId.HasValue ? todayTrainingDayName : "Ingen planlagt træning")</h2>
+                    <h2>@(todayTrainingDayId.HasValue ? todayTrainingDayName : "No workout planned")</h2>
                     <p>@(todayTrainingDayId.HasValue ? todayTrainingProgramName : latestWorkoutMessage)</p>
                 </div>
                 <div class="today-start">
                     <span class="today-start-icon">＋</span>
-                    @(todayTrainingDayId.HasValue ? "START DAGENS TRÆNING" : "SE TRÆNINGSPROGRAMMER")
+                    @(todayTrainingDayId.HasValue ? "START TODAY'S WORKOUT" : "VIEW TRAINING PROGRAMS")
                 </div>
             </button>
         </div>
@@ -70,7 +70,7 @@
 
 
         <button class="calorie-summary-card"
-                @onclick="GaaTilKalorier">
+                @onclick="GoToCalories">
 
             <!-- TOP -->
             <div class="calorie-summary-top">
@@ -84,14 +84,14 @@
                     <div>
 
                         <span class="calorie-label">
-                            KALORIER I DAG
+                            CALORIES TODAY
                         </span>
 
 
                         @if (loadingNutrition)
                         {
                             <p>
-                                Henter dagens kost fra lokal database...
+                                Loading today's nutrition...
                             </p>
                         }
                         else
@@ -101,13 +101,13 @@
                                 @if (todayNutrition.TotalCalories > 0)
                                 {
                                     <span>
-                                        @todayNutrition.RemainingCalories kcal tilbage
+                                        @todayNutrition.RemainingCalories kcal remaining
                                     </span>
                                 }
                                 else
                                 {
                                     <span>
-                                        @dailyCalorieGoal kcal mål
+                                        @dailyCalorieGoal kcal goal
                                     </span>
                                 }
 
@@ -190,11 +190,11 @@
                     </div>
 
 
-                    <!-- FEDT -->
+                    <!-- FAT -->
                     <div class="profile-macro-item">
 
                         <span class="profile-macro-label">
-                            FEDT
+                            FAT
                         </span>
 
                         <strong>
@@ -204,11 +204,11 @@
                     </div>
 
 
-                    <!-- FIBRE -->
+                    <!-- FIBER -->
                     <div class="profile-macro-item">
 
                         <span class="profile-macro-label">
-                            FIBRE
+                            FIBER
                         </span>
 
                         <strong>
@@ -224,125 +224,125 @@
 
 
 
-        <div class="menu-sektion training-section">
+        <div class="menu-section training-section">
 
-            <p class="sektion-titel">
-                TRÆNING
+            <p class="section-heading">
+                TRAINING
             </p>
 
 
-            <button class="menu-kort"
-                    @onclick="GaaTilTraeningslog">
+            <button class="menu-card"
+                    @onclick="GoToWorkoutHistory">
 
-                <div class="menu-venstre">
+                <div class="menu-left">
 
-                    <span class="menu-ikon">
+                    <span class="menu-icon">
                         🏋️
                     </span>
 
                     <div>
 
                         <h3>
-                            Træningslog
+                            Workout History
                         </h3>
 
                         <p>
-                            Registrer og gennemse dine træninger lokalt
+                            Track and review your workouts on this device
                         </p>
 
                     </div>
 
                 </div>
 
-                <span class="pil">
+                <span class="arrow">
                     ›
                 </span>
 
             </button>
 
-            <button class="menu-kort"
-                    @onclick="GaaTilTraeningsprogrammer">
+            <button class="menu-card"
+                    @onclick="GoToTrainingPrograms">
 
-                <div class="menu-venstre">
-                    <span class="menu-ikon">📋</span>
+                <div class="menu-left">
+                    <span class="menu-icon">📋</span>
                     <div>
-                        <h3>Træningsprogrammer</h3>
-                        <p>Opret og gem dine træningsdage på denne enhed</p>
+                        <h3>Training Programs</h3>
+                        <p>Create and save your training days on this device</p>
                     </div>
                 </div>
 
-                <span class="pil">›</span>
+                <span class="arrow">›</span>
             </button>
 
         </div>
 
 
 
-        <div class="menu-sektion development-section">
+        <div class="menu-section development-section">
 
-            <p class="sektion-titel">
-                KOST & UDVIKLING
+            <p class="section-heading">
+                NUTRITION & PROGRESS
             </p>
 
 
-            <!-- KALORIER -->
+            <!-- CALORIES -->
 
-            <button class="menu-kort"
-                    @onclick="GaaTilKalorier">
+            <button class="menu-card"
+                    @onclick="GoToCalories">
 
-                <div class="menu-venstre">
+                <div class="menu-left">
 
-                    <span class="menu-ikon">
+                    <span class="menu-icon">
                         🔥
                     </span>
 
                     <div>
 
                         <h3>
-                            Kalorier
+                            Calories
                         </h3>
 
                         <p>
-                            Beregn dit daglige kaloriebehov
+                            Calculate your daily calorie needs
                         </p>
 
                     </div>
 
                 </div>
 
-                <span class="pil">
+                <span class="arrow">
                     ›
                 </span>
 
             </button>
 
 
-            <!-- KOST -->
+            <!-- NUTRITION -->
 
-            <button class="menu-kort"
-                    @onclick="GaaTilKost">
+            <button class="menu-card"
+                    @onclick="GoToNutrition">
 
-                <div class="menu-venstre">
+                <div class="menu-left">
 
-                    <span class="menu-ikon">
+                    <span class="menu-icon">
                         🥗
                     </span>
 
                     <div>
 
                         <h3>
-                            Kost
+                            Nutrition
                         </h3>
 
                         <p>
-                            Registrer dine måltider
+                            Log your meals
                         </p>
 
                     </div>
 
                 </div>
 
-                <span class="pil">
+                <span class="arrow">
                     ›
                 </span>
 
@@ -353,7 +353,7 @@
 
 
 
-        <p class="offline-badge">Appen er lokal · dine data gemmes kun på denne enhed</p>
+        <p class="offline-badge">This app works offline · your data is stored only on this device</p>
 
     </div>
 
@@ -363,7 +363,7 @@
 @code
 {
 
-    private string latestWorkoutMessage = "Ingen træning registreret endnu";
+    private string latestWorkoutMessage = "No workouts recorded yet";
     private int? todayTrainingDayId;
     private string todayTrainingDayName = string.Empty;
     private string todayTrainingProgramName = string.Empty;
@@ -393,7 +393,7 @@
             if (recentWorkouts.Count > 0)
             {
                 var latest = recentWorkouts[0];
-                latestWorkoutMessage = $"Senest: {latest.MuscleGroups} · {latest.Date:d. MMM}";
+                latestWorkoutMessage = $"Latest: {latest.MuscleGroups} · {latest.Date:d MMM}";
             }
 
             var todayTraining = await TrainingService.GetTodaysTrainingDayAsync();
@@ -406,8 +406,8 @@
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Kunne ikke hente lokal træning: {ex.Message}");
-            latestWorkoutMessage = "Træningshistorikken kunne ikke indlæses.";
+            Console.WriteLine($"Could not load local workout data: {ex.Message}");
+            latestWorkoutMessage = "Workout history could not be loaded.";
         }
     }
 
@@ -435,7 +435,7 @@
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Kunne ikke hente lokal kost: {ex.Message}");
+            Console.WriteLine($"Could not load local nutrition data: {ex.Message}");
             todayNutrition = new DailyNutritionSummary();
         }
         finally
@@ -446,35 +446,35 @@
 
 
 
-    private void GaaTilTraeningslog()
+    private void GoToWorkoutHistory()
     {
-        Navigation.NavigateTo("/traening-log");
+        Navigation.NavigateTo("/workout-history");
     }
 
     private void OpenTodaysTraining()
     {
         Navigation.NavigateTo(todayTrainingDayId.HasValue
             ? $"/workout/{todayTrainingDayId.Value}"
-            : "/traeningsprogrammer");
+            : "/training-programs");
     }
 
-    private void GaaTilTraeningsprogrammer()
+    private void GoToTrainingPrograms()
     {
-        Navigation.NavigateTo("/traeningsprogrammer");
+        Navigation.NavigateTo("/training-programs");
     }
 
-    private void GaaTilKalorier()
+    private void GoToCalories()
     {
         Navigation.NavigateTo(
-            "/kalorier"
+            "/calories"
         );
     }
 
 
-    private void GaaTilKost()
+    private void GoToNutrition()
     {
         Navigation.NavigateTo(
-            "/kost"
+            "/nutrition"
         );
     }
 

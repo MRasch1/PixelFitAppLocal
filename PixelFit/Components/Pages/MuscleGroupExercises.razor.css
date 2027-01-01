@@ -558,7 +558,7 @@
 }
 
 
-/* Meget små telefoner */
+/* Very small phones. */
 @media (max-width: 350px) {
 
     .exercise-grid {

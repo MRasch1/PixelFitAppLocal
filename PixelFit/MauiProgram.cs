@@ -9,7 +9,7 @@ namespace PixelFit
     {
         public static MauiApp CreateMauiApp()
         {
-            // Opretter MAUI-applikationen
+            // Create the MAUI application.
             var builder = MauiApp.CreateBuilder();
 
             builder
@@ -66,6 +66,7 @@ namespace PixelFit
                 RebuildWithoutUserId(database, "TrainingPrograms", "\"Name\"", "\"Name\" TEXT NOT NULL");
                 RebuildWithoutUserId(database, "TrainingHistories", "\"Date\", \"MuscleGroups\", \"TotalWeightLifted\", \"DurationMinutes\"", "\"Date\" TEXT NOT NULL, \"MuscleGroups\" TEXT NOT NULL, \"TotalWeightLifted\" INTEGER NOT NULL, \"DurationMinutes\" INTEGER NOT NULL, \"ProgramName\" TEXT NOT NULL DEFAULT '', \"TrainingDayName\" TEXT NOT NULL DEFAULT '', \"ExerciseSummary\" TEXT NOT NULL DEFAULT ''");
                 EnsureTrainingHistoryColumns(database, connection);
+                TranslateStoredDataToEnglish(database);
                 RebuildWithoutUserId(database, "DailyNutritionSummaries", "\"Date\", \"TotalCalories\", \"RemainingCalories\", \"Protein\", \"Carbs\", \"Fat\", \"Fiber\"", "\"Date\" TEXT NOT NULL, \"TotalCalories\" INTEGER NOT NULL, \"RemainingCalories\" INTEGER NOT NULL, \"Protein\" REAL NOT NULL, \"Carbs\" REAL NOT NULL, \"Fat\" REAL NOT NULL, \"Fiber\" REAL NOT NULL");
                 RebuildWithoutUserId(database, "WeightEntries", "\"Date\", \"Weight\"", "\"Date\" TEXT NOT NULL, \"Weight\" REAL NOT NULL");
 
@@ -138,6 +139,15 @@ namespace PixelFit
             {
                 database.Database.ExecuteSqlRaw("ALTER TABLE \"TrainingHistories\" ADD COLUMN \"ExerciseSummary\" TEXT NOT NULL DEFAULT ''; ");
             }
+        }
+
+        private static void TranslateStoredDataToEnglish(ApplicationDbContext database)
+        {
+            database.Database.ExecuteSqlRaw("UPDATE Meals SET MealType = CASE MealType WHEN 'Morgenmad' THEN 'Breakfast' WHEN 'Frokost' THEN 'Lunch' WHEN 'Aftensmad' THEN 'Dinner' ELSE MealType END;");
+            database.Database.ExecuteSqlRaw("UPDATE MuscleGroups SET Name = CASE Name WHEN 'Bryst' THEN 'Chest' WHEN 'Ryg' THEN 'Back' WHEN 'Skuldre' THEN 'Shoulders' WHEN 'Ben' THEN 'Legs' WHEN 'Mave' THEN 'Abs' WHEN 'Underarme' THEN 'Forearms' WHEN 'Nakke' THEN 'Neck' WHEN 'Lægge' THEN 'Calves' WHEN 'Balder' THEN 'Glutes' ELSE Name END;");
+            database.Database.ExecuteSqlRaw("UPDATE TrainingHistories SET TrainingDayName = CASE TrainingDayName WHEN 'Mandag' THEN 'Monday' WHEN 'Tirsdag' THEN 'Tuesday' WHEN 'Onsdag' THEN 'Wednesday' WHEN 'Torsdag' THEN 'Thursday' WHEN 'Fredag' THEN 'Friday' WHEN 'Loerdag' THEN 'Saturday' WHEN 'Lørdag' THEN 'Saturday' WHEN 'Soendag' THEN 'Sunday' WHEN 'Søndag' THEN 'Sunday' ELSE TrainingDayName END;");
+            database.Database.ExecuteSqlRaw("UPDATE TrainingHistories SET MuscleGroups = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(MuscleGroups, 'Bryst', 'Chest'), 'Ryg', 'Back'), 'Skuldre', 'Shoulders'), 'Ben', 'Legs'), 'Mave', 'Abs'), 'Underarme', 'Forearms'), 'Nakke', 'Neck'), 'Lægge', 'Calves'), 'Balder', 'Glutes');");
+            database.Database.ExecuteSqlRaw("UPDATE TrainingHistories SET ExerciseSummary = REPLACE(ExerciseSummary, 'Sæt ', 'Set ');");
         }
 
         private static bool TableExists(System.Data.Common.DbConnection connection, string table)

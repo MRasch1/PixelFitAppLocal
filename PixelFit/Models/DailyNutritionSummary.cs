@@ -2,15 +2,15 @@
 {
     public class DailyNutritionSummary
     {
-        //Det er en del af statistikker som ikke er implementeret endnu.
+        // Part of statistics that have not been implemented yet.
         public int Id { get; set; }
 
-        // Datoen for registreringen
+        // Date of the entry
         public DateTime Date { get; set; }
 
 
 
-        // Kalorier
+        // Calories
         public int TotalCalories { get; set; }
 
         public int RemainingCalories { get; set; }
@@ -18,7 +18,7 @@
 
 
 
-        // Makronæringsstoffer
+        // Macronutrients
         public double Protein { get; set; }
 
         public double Carbs { get; set; }

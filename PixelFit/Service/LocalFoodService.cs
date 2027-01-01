@@ -69,7 +69,7 @@ namespace PixelFit.Service
         {
             if (grams <= 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(grams), "Mængden skal være større end nul gram.");
+                throw new ArgumentOutOfRangeException(nameof(grams), "The quantity must be greater than zero grams.");
             }
 
             var product = await _context.FoodProducts
@@ -77,7 +77,7 @@ namespace PixelFit.Service
                 .FirstOrDefaultAsync(item => item.Id == productId);
             if (product == null)
             {
-                throw new InvalidOperationException("Det valgte produkt blev ikke fundet.");
+                throw new InvalidOperationException("The selected product was not found.");
             }
 
             var scale = grams / 100.0;
@@ -99,7 +99,7 @@ namespace PixelFit.Service
             ArgumentNullException.ThrowIfNull(product);
             if (string.IsNullOrWhiteSpace(product.Name))
             {
-                throw new ArgumentException("Skriv et navn på produktet.", nameof(product));
+                throw new ArgumentException("Enter a product name.", nameof(product));
             }
 
             if (product.CaloriesPer100Grams < 0 || !double.IsFinite(product.FatPer100Grams) || product.FatPer100Grams < 0 ||
@@ -107,12 +107,12 @@ namespace PixelFit.Service
                 !double.IsFinite(product.ProteinPer100Grams) || product.ProteinPer100Grams < 0 ||
                 (product.FiberPer100Grams.HasValue && (!double.IsFinite(product.FiberPer100Grams.Value) || product.FiberPer100Grams.Value < 0)))
             {
-                throw new ArgumentOutOfRangeException(nameof(product), "Næringsindhold kan ikke være negativt eller ugyldigt.");
+                throw new ArgumentOutOfRangeException(nameof(product), "Nutrition values cannot be negative or invalid.");
             }
 
             if (product.Ingredients.Any(ingredient => string.IsNullOrWhiteSpace(ingredient.Name) || ingredient.Grams <= 0))
             {
-                throw new ArgumentException("Hver ingrediens skal have et navn og en mængde større end nul gram.", nameof(product));
+                throw new ArgumentException("Each ingredient must have a name and a quantity greater than zero grams.", nameof(product));
             }
         }
 
@@ -123,17 +123,17 @@ namespace PixelFit.Service
         {
             if (string.IsNullOrWhiteSpace(request.Name))
             {
-                throw new ArgumentException("Skriv et navn på madvaren.", nameof(request));
+                throw new ArgumentException("Enter a food item name.", nameof(request));
             }
 
             if (request.Grams <= 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(request), "Mængden skal være større end nul gram.");
+                throw new ArgumentOutOfRangeException(nameof(request), "The quantity must be greater than zero grams.");
             }
 
             if (request.Calories < 0 || request.Protein < 0 || request.Carbs < 0 || request.Fat < 0 || request.Fiber < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(request), "Kalorier og næringsstoffer kan ikke være negative.");
+                throw new ArgumentOutOfRangeException(nameof(request), "Calories and nutrients cannot be negative.");
             }
 
             var today = DateTime.Today;
@@ -393,7 +393,7 @@ namespace PixelFit.Service
         {
             if (calorieGoal <= 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(calorieGoal), "Kaloriemålet skal være større end nul.");
+                throw new ArgumentOutOfRangeException(nameof(calorieGoal), "The calorie goal must be greater than zero.");
             }
 
             var settings = await _context.AppSettings.FirstOrDefaultAsync();

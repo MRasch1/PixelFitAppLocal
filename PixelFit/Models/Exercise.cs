@@ -7,12 +7,12 @@
        
         public string Name { get; set; } = string.Empty;
 
-        // Hvilken muskelgruppe øvelsen tilhører
+        // The muscle group this exercise belongs to.
         public int MuscleGroupId { get; set; }
 
         public MuscleGroup MuscleGroup { get; set; } = null!;
 
-        // Stien til billedet som vises i MAUI
+        // Path to the image displayed in the app.
         public string ImageUrl { get; set; } = string.Empty;
     }
 }

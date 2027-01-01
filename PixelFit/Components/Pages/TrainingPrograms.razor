@@ -1,4 +1,4 @@
-﻿@page "/traeningsprogrammer"
+﻿@page "/training-programs"
 @using PixelFit.Service
 @using PixelFit_Local.Models
 @inject LocalTrainingService TrainingService
@@ -36,27 +36,27 @@
         <div class="training-header">
 
             <p class="eyebrow">
-                DIN TRÆNING
+                YOUR TRAINING
             </p>
 
             <h1>
-                Træningsprogrammer
+                Training Programs
             </h1>
 
             <p class="subtitle">
-                Opret og administrer dine træningsprogrammer.
+                Create and manage your training programs.
             </p>
 
         </div>
 
 
-        <!-- Opret program -->
+        <!-- Create program -->
         <button class="create-program-button"
                 @onclick="CreateProgram">
 
             <span class="plus">+</span>
 
-            OPRET PROGRAM
+            CREATE PROGRAM
 
         </button>
 
@@ -68,7 +68,7 @@
                 <div class="loader"></div>
 
                 <p>
-                    Henter programmer...
+                    Loading programs...
                 </p>
 
             </div>
@@ -88,12 +88,12 @@
                 </div>
 
                 <h2>
-                    Ingen programmer endnu
+                    No programs yet
                 </h2>
 
                 <p>
-                    Opret dit første træningsprogram
-                    og vælg hvilke dage du vil træne.
+                    Create your first training program
+                    and choose which days you want to train.
                 </p>
 
             </div>
@@ -101,7 +101,7 @@
         else
         {
             <div class="section-title">
-                DINE PROGRAMMER
+                YOUR PROGRAMS
             </div>
 
             <div class="program-list">
@@ -172,7 +172,7 @@
         catch (Exception ex)
         {
             Console.WriteLine(ex);
-            message = "Kunne ikke hente dine træningsprogrammer fra den lokale database.";
+            message = "Your training programs could not be loaded from the local database.";
         }
         finally
         {
@@ -187,14 +187,14 @@
 
         await Task.Delay(300);
 
-        Navigation.NavigateTo("/my-profil");
+        Navigation.NavigateTo("/profile");
     }
 
 
     private void CreateProgram()
     {
         Navigation.NavigateTo(
-            "/opret-traeningsprogram"
+            "/training-programs/create"
         );
     }
 
@@ -203,13 +203,5 @@
         Navigation.NavigateTo($"/training-program/{programId}");
     }
 
-    private static string GetDisplayDayName(WeekDay day)
-    {
-        return day switch
-        {
-            WeekDay.Loerdag => "Lørdag",
-            WeekDay.Soendag => "Søndag",
-            _ => day.ToString()
-        };
-    }
+    private static string GetDisplayDayName(WeekDay day) => day.ToString();
 }

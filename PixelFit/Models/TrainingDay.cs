@@ -4,15 +4,15 @@
     {
         public int Id { get; set; }
 
-        // Det træningsprogram dagen tilhører
+        // The training program this day belongs to.
         public int TrainingProgramId { get; set; }
 
         public TrainingProgram Program { get; set; } = null!;
 
-        // Den valgte dag i ugen
+        // The selected weekday.
         public WeekDay DayName { get; set; }
 
-        // De øvelser brugeren har valgt til denne træningsdag
+        // Exercises selected by the user for this training day.
         public List<TrainingDayExercise> Exercises { get; set; } = new();
     }
 }

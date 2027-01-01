@@ -21,7 +21,7 @@
                 ‹
             </button>
 
-            <div class="brand-header">c
+            <div class="brand-header">
 
                 <img src="images/PixelFitLogo.png"
                      alt="PixelFit Logo"
@@ -41,7 +41,7 @@
                 <div class="loader"></div>
 
                 <p>
-                    Henter øvelse...
+                    Loading exercise...
                 </p>
 
             </div>
@@ -58,7 +58,7 @@
             <div class="setup-header">
 
                 <p class="eyebrow">
-                    OPSÆT ØVELSE
+                    SET UP EXERCISE
                 </p>
 
                 <h1>
@@ -66,13 +66,13 @@
                 </h1>
 
                 <p class="subtitle">
-                    Tilpas sæt, reps, vægt og pause.
+                    Configure sets, reps, weight, and rest.
                 </p>
 
             </div>
 
 
-            <!-- ØVELSESBILLEDE -->
+            <!-- EXERCISE IMAGE -->
             @if (!string.IsNullOrWhiteSpace(imageUrl))
             {
                 <div class="exercise-hero">
@@ -85,18 +85,18 @@
             }
 
 
-            <!-- SÆT -->
+            <!-- SETS -->
             <div class="sets-section">
 
                 <div class="sets-header">
 
                     <div>
                         <p class="section-title">
-                            SÆT
+                            SETS
                         </p>
 
                         <p class="sets-description">
-                            Hvert sæt kan have egne reps og vægt.
+                            Each set can have its own reps and weight.
                         </p>
                     </div>
 
@@ -104,7 +104,7 @@
                             disabled="@isSaving"
                             @onclick="AddSet">
 
-                        + SÆT
+                        + ADD SET
 
                     </button>
 
@@ -116,8 +116,8 @@
                     <div class="empty-state">
 
                         <p>
-                            Ingen sæt endnu.
-                            Tryk på <strong>+ SÆT</strong>.
+                            No sets yet.
+                            Press <strong>+ ADD SET</strong>.
                         </p>
 
                     </div>
@@ -137,7 +137,7 @@
                                 <div class="set-card-header">
 
                                     <div class="set-number">
-                                        SÆT @(index + 1)
+                                        SET @(index + 1)
                                     </div>
 
                                     <button class="remove-set-button"
@@ -149,7 +149,7 @@
                                 </div>
 
 
-                                <!-- REPS + VÆGT -->
+                                <!-- REPS + WEIGHT -->
                                 <div class="set-input-grid">
 
                                     <div class="input-group">
@@ -169,7 +169,7 @@
                                     <div class="input-group">
 
                                         <label>
-                                            VÆGT (KG)
+                                            WEIGHT (KG)
                                         </label>
 
                                         <input type="number"
@@ -183,11 +183,11 @@
                                 </div>
 
 
-                                <!-- PAUSE -->
+                                <!-- REST -->
                                 <div class="input-group full-width">
 
                                     <label>
-                                        PAUSE MELLEM SÆT
+                                        REST BETWEEN SETS
                                     </label>
 
                                     <div class="rest-control">
@@ -230,14 +230,14 @@
             }
 
 
-        <!-- GEM -->
+        <!-- SAVE -->
         <button class="save-button"
                 disabled="@isSaving"
                 @onclick="SaveSets">
 
             @(isSaving
-                        ? "GEMMER..."
-                        : "GEM ÆNDRINGER")
+                        ? "SAVING..."
+                        : "SAVE CHANGES")
 
         </button>
                 }
@@ -257,7 +257,7 @@
 
 
     private string exerciseName =
-        "Øvelse";
+        "Exercise";
 
 
     private string imageUrl =
@@ -300,7 +300,7 @@
             var selectedExercise = await TrainingService.GetTrainingDayExerciseAsync(Id);
             if (selectedExercise == null)
             {
-                message = "Øvelsen blev ikke fundet.";
+                message = "The exercise was not found.";
                 return;
             }
 
@@ -322,7 +322,7 @@
             Console.WriteLine(ex);
 
             message =
-                "Kunne ikke hente øvelsen.";
+                "The exercise could not be loaded.";
         }
         finally
         {
@@ -373,7 +373,7 @@
                 var deleted = await TrainingService.DeleteExerciseSetAsync(set.Id);
                 if (!deleted)
                 {
-                    actionMessage = "Sættet kunne ikke slettes.";
+                    actionMessage = "The set could not be deleted.";
                     return;
                 }
             }
@@ -382,7 +382,7 @@
                 Console.WriteLine(ex);
 
                 actionMessage =
-                    "Der opstod en fejl.";
+                    "An error occurred.";
 
                 return;
             }
@@ -438,7 +438,7 @@
         if (sets.Count == 0)
         {
             actionMessage =
-                "Tilføj mindst ét sæt.";
+                "Add at least one set.";
 
             return;
         }
@@ -455,7 +455,7 @@
                 x.RestBetweenSets > 3600))
         {
             actionMessage =
-                "Kontroller reps, vægt og pause.";
+                "Check reps, weight, and rest.";
 
             return;
         }
@@ -473,14 +473,14 @@
                 RestBetweenSets = set.RestBetweenSets
             }).ToList();
 
-            actionMessage = "Sæt gemt ✓";
+            actionMessage = "Sets saved ✓";
         }
         catch (Exception ex)
         {
             Console.WriteLine(ex);
 
             actionMessage =
-                "Der opstod en fejl under gemning.";
+                "An error occurred while saving.";
         }
         finally
         {

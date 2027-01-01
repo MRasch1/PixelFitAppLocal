@@ -2,16 +2,16 @@
 
 .add-food-page {
     position: fixed;
-    /*inset bliver brugt til at strække elementet til at fylde hele viewporten*/
+    /* Inset stretches the element to fill the viewport. */
     inset: 0;
     width: 100vw;
     height: 100vh;
-    /*Hvis indholdet er højere end viewporten, skal der kunne scrolles*/
+    /* Allow vertical scrolling when content exceeds the viewport height. */
     overflow-y: auto;
-    /*Hvis indholdet er bredere end viewporten, skal der ikke kunne scrolles*/
+    /* Prevent horizontal scrolling when content exceeds the viewport width. */
     overflow-x: hidden;
     color: white;
-    background-image: linear-gradient( rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.96) ), url("images/AkostR.jpg");
+    background-image: linear-gradient( rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.96) ), url("images/AddFoodBackground.jpg");
     background-size: cover;
     background-position: center top;
     background-repeat: no-repeat;
@@ -408,18 +408,18 @@
     }
 }
 
-/*En animation bliver defineret*/
+/* Define the page exit animation. */
 @keyframes addFoodPageExit {
-    /*Start tilstanden*/
+    /* Starting state. */
     from {
         opacity: 1;
-        /*Elementet står stille*/
+        /* Keep the element in place. */
         transform: translateX(0);
     }
-    /*Slut tilstanden*/
+    /* Ending state. */
     to {
         opacity: 0;
-        /*Elementet bevæger sig til højre*/
+        /* Move the element to the right. */
         transform: translateX(25px);
     }
 }
@@ -485,8 +485,7 @@
 }
 
 
-/*Hvis brugeren har valgt at reducere animationer, skal de deaktiveres*/
-/*Inde under tilgængelighedsindstillingerne kan man reducere animationer*/
+/* Disable animations when the user requests reduced motion. */
 @media (prefers-reduced-motion: reduce) {
 
     .back-button,

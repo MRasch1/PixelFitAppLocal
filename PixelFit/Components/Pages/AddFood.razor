@@ -1,4 +1,4 @@
-﻿@page "/kost/tilfoej/{MealType}"
+﻿@page "/nutrition/add/{MealType}"
 
 @using PixelFit.DTOS.Food
 @using PixelFit.Service
@@ -6,7 +6,7 @@
 @inject NavigationManager Navigation
 @inject LocalFoodService LocalFoodService
 
-<!-- APPEN BRUGER LOKALOPBEVARING - INGEN TOKEN KRÆVES -->
+<!-- The app uses local storage; no token is required. -->
 
 <div class="add-food-page">
 
@@ -39,15 +39,15 @@
         <div class="add-food-header">
             
             <p class="eyebrow">
-                TILFØJ MAD
+                ADD FOOD
             </p>
-            
+
             <h1>
                 @MealType
             </h1>
-            
+
             <p class="subtitle">
-                Vælg et gemt produkt, og indtast hvor mange gram du spiste. Næringsindholdet beregnes automatisk.
+                Select a saved product and enter how many grams you ate. Nutrition is calculated automatically.
             </p>
             
         </div>
@@ -56,9 +56,9 @@
         <div class="add-food-card">
             
             <div class="form-group">
-                <label for="food-product">VÆLG PRODUKT</label>
+                <label for="food-product">SELECT PRODUCT</label>
                 <select id="food-product" class="product-select" @bind="selectedProductId">
-                    <option value="">Vælg en madvare...</option>
+                    <option value="">Select a food item...</option>
                     @foreach (var product in products)
                     {
                         <option value="@product.Id">@product.Name@(string.IsNullOrWhiteSpace(product.Brand) ? "" : $" · {product.Brand}")</option>
@@ -68,19 +68,19 @@
 
             @if (products.Count == 0 && !loadingProducts)
             {
-                <p class="empty-products">Du har ikke oprettet produkter endnu. Opret først en madvare med næringsindhold pr. 100 g.</p>
+                <p class="empty-products">You have not created any products yet. Create a food item with nutrition per 100 g first.</p>
             }
 
-            <button type="button" class="manage-products-button" @onclick="CreateProduct">＋ OPRET PRODUKT</button>
+            <button type="button" class="manage-products-button" @onclick="CreateProduct">＋ CREATE PRODUCT</button>
             
             @if (SelectedProduct is not null)
             {
                 <div class="per-100-label">
-                    NÆRING PR. 100 G
-                    <p>@SelectedProduct.CaloriesPer100Grams kcal · @SelectedProduct.FatPer100Grams.ToString("0.#")g fedt · @SelectedProduct.CarbsPer100Grams.ToString("0.#")g kulhydrater · @SelectedProduct.ProteinPer100Grams.ToString("0.#")g protein</p>
+                    NUTRITION PER 100 G
+                    <p>@SelectedProduct.CaloriesPer100Grams kcal · @SelectedProduct.FatPer100Grams.ToString("0.#")g fat · @SelectedProduct.CarbsPer100Grams.ToString("0.#")g carbs · @SelectedProduct.ProteinPer100Grams.ToString("0.#")g protein</p>
                     @if (SelectedProduct.FiberPer100Grams.HasValue)
                     {
-                        <p>@SelectedProduct.FiberPer100Grams.Value.ToString("0.#")g fibre</p>
+                        <p>@SelectedProduct.FiberPer100Grams.Value.ToString("0.#")g fiber</p>
                     }
                 </div>
 
@@ -93,7 +93,7 @@
                 }
 
                 <div class="form-group">
-                    <label for="food-grams">HVOR MANGE GRAM SPISTE DU?</label>
+                    <label for="food-grams">HOW MANY GRAMS DID YOU EAT?</label>
                     <div class="input-wrapper">
                         <input id="food-grams" type="number" min="1" step="1" @bind="grams" @bind:event="oninput" />
                         <span>g</span>
@@ -103,12 +103,12 @@
                 @if (grams > 0)
                 {
                     <div class="nutrition-preview">
-                        <strong>Din portion (@grams g)</strong>
+                        <strong>Your portion (@grams g)</strong>
                         <span>@GetPortionCalories() kcal</span>
-                        <p>@GetPortionFat().ToString("0.#")g fedt · @GetPortionCarbs().ToString("0.#")g kulhydrater · @GetPortionProtein().ToString("0.#")g protein</p>
+                        <p>@GetPortionFat().ToString("0.#")g fat · @GetPortionCarbs().ToString("0.#")g carbs · @GetPortionProtein().ToString("0.#")g protein</p>
                         @if (SelectedProduct.FiberPer100Grams.HasValue)
                         {
-                            <p>@GetPortionFiber().ToString("0.#")g fibre</p>
+                            <p>@GetPortionFiber().ToString("0.#")g fiber</p>
                         }
                     </div>
                 }
@@ -122,7 +122,7 @@
                 </div>
             }
             
-            <!-- BUTTON - Sparer lokalt i stedet for at kalde API -->
+            <!-- Save locally instead of calling the API. -->
             <button class="save-food-button"
                     disabled="@saving"
                     @onclick="SaveFoodLocal">
@@ -130,13 +130,13 @@
                 @if (saving)
                 {
                     <span>
-                        GEMMER...
+                        SAVING...
                     </span>
                 }
                 else
                 {
                     <span>
-                        TILFØJ TIL MÅLTID
+                        ADD TO MEAL
                     </span>
                 }
             
@@ -167,7 +167,7 @@
     
     private bool saving = false;
     
-    // isLeaving bruges til at styre animation
+    // Controls the page-leaving animation.
     private bool isLeaving = false;
     
     private string message = "";
@@ -186,7 +186,7 @@
         catch (Exception ex)
         {
             Console.WriteLine(ex);
-            message = "Kunne ikke hente dine gemte produkter.";
+            message = "Your saved products could not be loaded.";
         }
         finally
         {
@@ -206,7 +206,7 @@
 
     private double GetPortionFiber() => (SelectedProduct?.FiberPer100Grams ?? 0) * grams / 100.0;
 
-    private void CreateProduct() => Navigation.NavigateTo($"/kost/produkt/opret/{Uri.EscapeDataString(MealType)}");
+    private void CreateProduct() => Navigation.NavigateTo($"/nutrition/product/create/{Uri.EscapeDataString(MealType)}");
 
     private async Task SaveFoodLocal()
     {
@@ -218,13 +218,13 @@
         
         if (SelectedProduct is null)
         {
-            message = "Vælg eller opret et produkt først.";
+            message = "Select or create a product first.";
             return;
         }
 
         if (grams <= 0)
         {
-            message = "Mængden skal være større end nul gram.";
+            message = "The quantity must be greater than zero grams.";
             return;
         }
 
@@ -233,22 +233,22 @@
             saving = true;
 
 
-            // Gem lokalt i stedet for at kalde API - brug LocalFoodService
-            
+            // Save locally through LocalFoodService instead of calling the API.
+
             await LocalFoodService.AddFoodProductToMealAsync(MealType, SelectedProduct.Id, grams);
-            Navigation.NavigateTo("/kost");
+            Navigation.NavigateTo("/nutrition");
         }
         catch (Exception ex)
         {
             Console.WriteLine(ex);
-            message = "Der opstod en fejl under gemning.";
+            message = "An error occurred while saving.";
         }
         
         saving = false;
     }
 
 
-    //Det er en guard clause, der forhindrer, at man forlader siden flere gange.
+    // Prevents navigating away from the page multiple times.
     private async Task GoBack()
     {
         if (isLeaving)
@@ -260,6 +260,6 @@
 
         await Task.Delay(300);
 
-        Navigation.NavigateTo("/kost");
+        Navigation.NavigateTo("/nutrition");
     }
 }

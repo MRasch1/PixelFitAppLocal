@@ -8,7 +8,7 @@
     overflow-y: auto;
     overflow-x: hidden;
     color: white;
-    background-image: linear-gradient( rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.96) ), url("images/Caloris.jpg");
+    background-image: linear-gradient( rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.96) ), url("images/Calories.jpg");
     background-size: cover;
     background-position: center top;
     background-repeat: no-repeat;

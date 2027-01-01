@@ -7,7 +7,7 @@
         
         public string Name { get; set; } = string.Empty;
 
-        // Alle øvelser som hører til muskelgruppen
+        // All exercises belonging to this muscle group.
         public List<Exercise> Exercises { get; set; } = new();
     }
 }

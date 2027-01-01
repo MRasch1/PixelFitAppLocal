@@ -111,10 +111,10 @@ These files don't contain token-related code:
 ## Next Steps for You
 
 ### 1. Review UI Components
-Check these Razor pages and update them to use the new offline authentication:
+Review these pages and update them to use the new offline authentication:
 - `Components/Pages/LoginPage.razor` - Update login logic
-- `Components/Pages/OpretBruger.razor` - Registration page
-- `Components/Pages/MyProfilSite.razor` - Profile page
+- Registration page
+- `Components/Pages/MyProfileSite.razor` - Profile page
 
 ### 2. Add Authentication Guards (Optional)
 Use the new `AuthenticatedView` component to protect routes:

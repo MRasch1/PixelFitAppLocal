@@ -4,18 +4,18 @@
     {
         public int Id { get; set; }
 
-        // Den valgte øvelse på en bestemt træningsdag
+        // The selected exercise on a specific training day.
         public int TrainingDayExerciseId { get; set; }
 
         public TrainingDayExercise TrainingDayExercise { get; set; } = null!;
 
-        // Antal gentagelser i sættet
+        // Number of repetitions in the set.
         public int Reps { get; set; }
 
-        // Vægten der løftes i sættet
+        // The weight lifted in the set.
         public double Weight { get; set; }
 
-        // Pause mellem sættene i sekunder
+        // Rest between sets, in seconds.
         public int RestBetweenSets { get; set; }
     }
 }

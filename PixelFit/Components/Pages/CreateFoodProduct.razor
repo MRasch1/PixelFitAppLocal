@@ -1,4 +1,4 @@
-@page "/kost/produkt/opret/{MealType}"
+@page "/nutrition/product/create/{MealType}"
 
 @using PixelFit.Service
 @using PixelFit_Local.Models
@@ -10,7 +10,7 @@
     <div class="add-food-overlay"></div>
     <div class="add-food-content @(isLeaving ? "page-leaving" : "")">
         <div class="add-food-topbar">
-            <button class="back-button" @onclick="GoBack" aria-label="Tilbage">‹</button>
+            <button class="back-button" @onclick="GoBack" aria-label="Back">‹</button>
             <div class="brand-header">
                 <img src="images/PixelFitLogo.png" alt="PixelFit Logo" class="brand-logo" />
                 <span>PIXELFIT</span>
@@ -18,26 +18,26 @@
         </div>
 
         <div class="add-food-header">
-            <p class="eyebrow">MADVAREDATABASE</p>
-            <h1>Opret produkt</h1>
-            <p class="subtitle">Indtast næringsindholdet pr. 100 g, og tilføj eventuelt ingredienser med deres mængde.</p>
+            <p class="eyebrow">FOOD DATABASE</p>
+            <h1>Create Product</h1>
+            <p class="subtitle">Enter nutrition per 100 g and optionally add ingredients with their amounts.</p>
         </div>
 
         <div class="add-food-card">
             <div class="form-group">
-                <label for="product-name">PRODUKTNAVN</label>
-                <input id="product-name" type="text" placeholder="Fx Havregryn" @bind="name" />
+                <label for="product-name">PRODUCT NAME</label>
+                <input id="product-name" type="text" placeholder="e.g. Oats" @bind="name" />
             </div>
 
             <div class="form-group">
-                <label for="product-brand">MÆRKE (VALGFRIT)</label>
-                <input id="product-brand" type="text" placeholder="Fx Änglamark" @bind="brand" />
+                <label for="product-brand">BRAND (OPTIONAL)</label>
+                <input id="product-brand" type="text" placeholder="e.g. Brand" @bind="brand" />
             </div>
 
-            <div class="per-100-label">NÆRINGSINDHOLD PR. 100 G</div>
+            <div class="per-100-label">NUTRITION PER 100 G</div>
 
             <div class="form-group">
-                <label for="product-calories">KALORIER</label>
+                <label for="product-calories">CALORIES</label>
                 <div class="input-wrapper">
                     <input id="product-calories" type="number" min="0" @bind="calories" />
                     <span>kcal</span>
@@ -46,14 +46,14 @@
 
             <div class="macro-input-grid">
                 <div class="form-group">
-                    <label for="product-fat">FEDT</label>
+                    <label for="product-fat">FAT</label>
                     <div class="input-wrapper">
                         <input id="product-fat" type="number" min="0" step="0.1" @bind="fat" />
                         <span>g</span>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="product-carbs">KULHYDRATER</label>
+                    <label for="product-carbs">CARBS</label>
                     <div class="input-wrapper">
                         <input id="product-carbs" type="number" min="0" step="0.1" @bind="carbs" />
                         <span>g</span>
@@ -80,33 +80,33 @@
             }
             else
             {
-                <button type="button" class="optional-field-button" @onclick="() => showFiber = true">＋ TILFØJ FIBER</button>
+                <button type="button" class="optional-field-button" @onclick="() => showFiber = true">＋ ADD FIBER</button>
             }
 
             <div class="ingredients-heading">
-                <span>INGREDIENSER</span>
-                <small>Angiv navn og gram for hver ingrediens.</small>
+                <span>INGREDIENTS</span>
+                <small>Enter a name and weight for each ingredient.</small>
             </div>
 
             @foreach (var ingredient in ingredients)
             {
                 <div class="ingredient-row">
                     <div class="ingredient-name form-group">
-                        <label>INGREDIENS</label>
-                        <input type="text" placeholder="Fx Havregryn" @bind="ingredient.Name" />
+                        <label>INGREDIENT</label>
+                        <input type="text" placeholder="e.g. Oats" @bind="ingredient.Name" />
                     </div>
                     <div class="ingredient-amount form-group">
-                        <label>MÆNGDE</label>
+                        <label>AMOUNT</label>
                         <div class="input-wrapper">
                             <input type="number" min="1" step="1" @bind="ingredient.Grams" />
                             <span>g</span>
                         </div>
                     </div>
-                    <button type="button" class="remove-ingredient-button" aria-label="Fjern ingrediens" @onclick="() => RemoveIngredient(ingredient)">×</button>
+                    <button type="button" class="remove-ingredient-button" aria-label="Remove ingredient" @onclick="() => RemoveIngredient(ingredient)">×</button>
                 </div>
             }
 
-            <button type="button" class="optional-field-button" @onclick="AddIngredient">＋ TILFØJ INGREDIENS</button>
+            <button type="button" class="optional-field-button" @onclick="AddIngredient">＋ ADD INGREDIENT</button>
 
             @if (!string.IsNullOrWhiteSpace(message))
             {
@@ -114,7 +114,7 @@
             }
 
             <button class="save-food-button" disabled="@saving" @onclick="SaveProduct">
-                @(saving ? "GEMMER..." : "GEM PRODUKT")
+                @(saving ? "SAVING..." : "SAVE PRODUCT")
             </button>
         </div>
     </div>
@@ -146,20 +146,20 @@
 
         if (string.IsNullOrWhiteSpace(name))
         {
-            message = "Skriv et navn på produktet.";
+            message = "Enter a product name.";
             return;
         }
 
         if (calories < 0 || !double.IsFinite(fat) || fat < 0 || !double.IsFinite(carbs) || carbs < 0 ||
             !double.IsFinite(protein) || protein < 0 || (showFiber && (!double.IsFinite(fiber) || fiber < 0)))
         {
-            message = "Næringsindhold kan ikke være negativt eller ugyldigt.";
+            message = "Nutrition values cannot be negative or invalid.";
             return;
         }
 
         if (ingredients.Any(ingredient => string.IsNullOrWhiteSpace(ingredient.Name) || ingredient.Grams <= 0))
         {
-            message = "Udfyld navn og en mængde større end nul for hver ingrediens, eller fjern den tomme række.";
+            message = "Enter a name and an amount greater than zero for each ingredient, or remove the empty row.";
             return;
         }
 
@@ -183,12 +183,12 @@
                 }).ToList()
             });
 
-            Navigation.NavigateTo($"/kost/tilfoej/{Uri.EscapeDataString(MealType)}?productId={product.Id}");
+            Navigation.NavigateTo($"/nutrition/add/{Uri.EscapeDataString(MealType)}?productId={product.Id}");
         }
         catch (Exception ex)
         {
             Console.WriteLine(ex);
-            message = "Produktet kunne ikke gemmes lokalt.";
+            message = "The product could not be saved locally.";
         }
         finally
         {
@@ -209,6 +209,6 @@
 
         isLeaving = true;
         await Task.Delay(300);
-        Navigation.NavigateTo($"/kost/tilfoej/{Uri.EscapeDataString(MealType)}");
+        Navigation.NavigateTo($"/nutrition/add/{Uri.EscapeDataString(MealType)}");
     }
 }

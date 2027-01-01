@@ -6,7 +6,7 @@
 
         public string Name { get; set; } = string.Empty;
 
-        // Træningsdage som hører til programmet
+        // Training days included in the program.
         public List<TrainingDay> Days { get; set; } = new();
     }
 }

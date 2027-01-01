@@ -3,7 +3,7 @@
     inset: 0;
     overflow-y: auto;
     color: white;
-    background: linear-gradient(rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.96)), url("images/AkostR.jpg") center top / cover fixed no-repeat;
+    background: linear-gradient(rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.96)), url("images/AddFoodBackground.jpg") center top / cover fixed no-repeat;
 }
 
 .add-food-overlay {

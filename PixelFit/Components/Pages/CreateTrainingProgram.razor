@@ -1,4 +1,4 @@
-﻿@page "/opret-traeningsprogram"
+﻿@page "/training-programs/create"
 
 @using PixelFit.Service
 
@@ -35,15 +35,15 @@
         <div class="create-header">
 
             <p class="eyebrow">
-                NYT PROGRAM
+                NEW PROGRAM
             </p>
 
             <h1>
-                Opret træningsprogram
+                Create a Training Program
             </h1>
 
             <p class="subtitle">
-                Giv programmet et navn og vælg hvilke dage du vil træne.
+                Name your program and choose which days you want to train.
             </p>
 
         </div>
@@ -52,19 +52,19 @@
         <div class="form-card">
 
             <label>
-                Programnavn
+                Program Name
             </label>
 
             <input type="text"
                    @bind="programName"
-                   placeholder="Fx. Push Pull Legs" />
+                   placeholder="e.g. Push Pull Legs" />
 
         </div>
 
         <div class="days-section">
 
             <p class="section-title">
-                VÆLG TRÆNINGSDAGE
+                SELECT TRAINING DAYS
             </p>
 
             <div class="days-grid">
@@ -108,13 +108,13 @@
             @if (isSaving)
             {
                 <span>
-                    GEMMER...
+                    SAVING...
                 </span>
             }
             else
             {
                 <span>
-                    OPRET PROGRAM
+                    CREATE PROGRAM
                 </span>
             }
 
@@ -143,18 +143,17 @@
     private readonly List<string> availableDays =
         new()
         {
-            "Mandag",
-            "Tirsdag",
-            "Onsdag",
-            "Torsdag",
-            "Fredag",
-            "Loerdag",
-            "Soendag"
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday"
         };
 
 
-    // HashSet betyder at samme dag aldrig
-    // kan ligge i listen to gange
+    // A HashSet prevents the same day from being added more than once.
     private readonly HashSet<string> selectedDays =
         new();
 
@@ -171,21 +170,7 @@
 
 
 
-    private string GetDisplayDayName(
-        string day)
-    {
-        return day switch
-        {
-            "Loerdag" =>
-                "Lørdag",
-
-            "Soendag" =>
-                "Søndag",
-
-            _ =>
-                day
-        };
-    }
+    private string GetDisplayDayName(string day) => day;
 
 
 
@@ -205,7 +190,7 @@
         if (string.IsNullOrWhiteSpace(programName))
         {
             message =
-                "Skriv et navn til træningsprogrammet.";
+                "Enter a name for the training program.";
 
             return;
         }
@@ -215,7 +200,7 @@
         if (selectedDays.Count == 0)
         {
             message =
-                "Vælg mindst én træningsdag.";
+                "Select at least one training day.";
 
             return;
         }
@@ -225,7 +210,7 @@
         {
             isSaving = true;
             await TrainingService.CreateTrainingProgramAsync(programName, selectedDays);
-            Navigation.NavigateTo("/traeningsprogrammer");
+            Navigation.NavigateTo("/training-programs");
         }
         catch (Exception ex)
         {
@@ -235,7 +220,7 @@
 
 
             message =
-                $"Programmet kunne ikke gemmes: {ex.Message}";
+                $"The program could not be saved: {ex.Message}";
         }
         finally
         {
@@ -262,7 +247,7 @@
 
 
         Navigation.NavigateTo(
-            "/traeningsprogrammer"
+            "/training-programs"
         );
     }
 }

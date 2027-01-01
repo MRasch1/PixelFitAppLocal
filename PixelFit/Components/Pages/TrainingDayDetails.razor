@@ -38,7 +38,7 @@
         <div class="day-header">
 
             <p class="eyebrow">
-                TRÆNINGSDAG
+                TRAINING DAY
             </p>
 
             <h1>
@@ -46,7 +46,7 @@
             </h1>
 
             <p class="subtitle">
-                Administrer dagens øvelser og indstil dine sæt.
+                Manage today's exercises and configure your sets.
             </p>
 
         </div>
@@ -60,7 +60,7 @@
                 <div class="loader"></div>
 
                 <p>
-                    Henter træningsdag...
+                    Loading training day...
                 </p>
 
             </div>
@@ -78,7 +78,7 @@
             <div class="selected-section">
 
                 <div class="section-title">
-                    VALGTE ØVELSER
+                    SELECTED EXERCISES
                 </div>
 
 
@@ -93,11 +93,11 @@
                         <div class="empty-text">
 
                             <h3>
-                                Ingen øvelser endnu
+                                No exercises yet
                             </h3>
 
                             <p>
-                                Vælg en muskelgruppe nedenfor for at tilføje en øvelse.
+                                Select a muscle group below to add an exercise.
                             </p>
 
                         </div>
@@ -127,11 +127,11 @@
                                     </h2>
 
                                     <p>
-                                        Rækkefølge @exercise.Order
+                                        Order @exercise.Order
                                     </p>
 
                                     <span class="setup-hint">
-                                        Indstil sæt, reps, vægt og pause
+                                        Configure sets, reps, weight, and rest
                                     </span>
 
                                 </div>
@@ -153,7 +153,7 @@
             <div class="muscle-section">
 
                 <div class="section-title muscle-section-title">
-                    VÆLG MUSKELGRUPPE
+                    SELECT MUSCLE GROUP
                 </div>
 
 
@@ -197,7 +197,7 @@
 
 
     private string dayName =
-        "Træningsdag";
+        "Training day";
 
 
     private int trainingProgramId;
@@ -239,7 +239,7 @@
             var currentDay = await TrainingService.GetTrainingDayAsync(Id);
             if (currentDay == null)
             {
-                message = "Træningsdagen blev ikke fundet.";
+                message = "The training day was not found.";
                 return;
             }
 
@@ -256,7 +256,7 @@
 
 
             message =
-                "Kunne ikke hente træningsdagen.";
+                "The training day could not be loaded.";
         }
         finally
         {
@@ -270,13 +270,13 @@
     {
         return muscleName switch
         {
-            "Bryst" =>
+            "Chest" =>
                 "🫁",
 
-            "Ryg" =>
+            "Back" =>
                 "↩",
 
-            "Skuldre" =>
+            "Shoulders" =>
                 "🏋️",
 
             "Biceps" =>
@@ -285,22 +285,22 @@
             "Triceps" =>
                 "💪",
 
-            "Ben" =>
+            "Legs" =>
                 "🦵",
 
-            "Mave" =>
+            "Abs" =>
                 "🔥",
 
-            "Underarme" =>
+            "Forearms" =>
                 "✊",
 
-            "Nakke" =>
+            "Neck" =>
                 "⬆",
 
-            "Lægge" =>
+            "Calves" =>
                 "🦵",
 
-            "Balder" =>
+            "Glutes" =>
                 "🏋️",
 
             _ =>

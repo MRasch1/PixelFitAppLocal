@@ -51,18 +51,106 @@ public sealed class LocalTrainingService
             .FirstOrDefaultAsync(day => day.Id == trainingDayId);
     }
 
+    public async Task<bool> UpdateTrainingDaysAsync(IEnumerable<int> trainingDayIds, IEnumerable<WeekDay> selectedDays)
+    {
+        var requestedIds = trainingDayIds.Distinct().ToList();
+        if (requestedIds.Count == 0)
+        {
+            throw new ArgumentException("At least one workout must be selected.", nameof(trainingDayIds));
+        }
+
+        var requestedDays = selectedDays.Distinct().Order().ToList();
+        if (requestedDays.Count == 0)
+        {
+            throw new ArgumentException("Select at least one training day.", nameof(selectedDays));
+        }
+
+        if (requestedDays.Any(day => !Enum.IsDefined(day)))
+        {
+            throw new ArgumentOutOfRangeException(nameof(selectedDays));
+        }
+
+        var trainingDays = await _context.TrainingDays
+            .Where(day => requestedIds.Contains(day.Id))
+            .Include(day => day.Exercises)
+                .ThenInclude(exercise => exercise.Sets)
+            .ToListAsync();
+        if (trainingDays.Count != requestedIds.Count)
+        {
+            return false;
+        }
+
+        var trainingDay = trainingDays[0];
+        if (trainingDays.Any(day => day.TrainingProgramId != trainingDay.TrainingProgramId))
+        {
+            throw new InvalidOperationException("All selected workout days must belong to the same program.");
+        }
+
+        var alreadyScheduledDays = await _context.TrainingDays
+            .Where(day => day.TrainingProgramId == trainingDay.TrainingProgramId && !requestedIds.Contains(day.Id))
+            .Select(day => day.DayName)
+            .ToListAsync();
+        if (requestedDays.Any(alreadyScheduledDays.Contains))
+        {
+            throw new InvalidOperationException("This program already has a workout scheduled for one of those days.");
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        var retainedDays = new List<TrainingDay>();
+        foreach (var requestedDay in requestedDays)
+        {
+            var existingDay = trainingDays.FirstOrDefault(day => day.DayName == requestedDay && !retainedDays.Contains(day));
+            if (existingDay == null)
+            {
+                existingDay = new TrainingDay
+                {
+                    TrainingProgramId = trainingDay.TrainingProgramId,
+                    DayName = requestedDay,
+                    Exercises = trainingDay.Exercises.Select(exercise => new TrainingDayExercise
+                    {
+                        ExerciseId = exercise.ExerciseId,
+                        RestBetweenExercises = exercise.RestBetweenExercises,
+                        Order = exercise.Order,
+                        Sets = exercise.Sets.Select(set => new ExerciseSet
+                        {
+                            Reps = set.Reps,
+                            Weight = set.Weight,
+                            RestBetweenSets = set.RestBetweenSets
+                        }).ToList()
+                    }).ToList()
+                };
+                _context.TrainingDays.Add(existingDay);
+            }
+            else
+            {
+                existingDay.DayName = requestedDay;
+                retainedDays.Add(existingDay);
+            }
+        }
+
+        var removedDays = trainingDays.Except(retainedDays).ToList();
+        if (removedDays.Count > 0)
+        {
+            _context.TrainingDays.RemoveRange(removedDays);
+        }
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return true;
+    }
+
     public async Task<TrainingDay?> GetTodaysTrainingDayAsync()
     {
         var today = DateTime.Today.DayOfWeek switch
         {
-            DayOfWeek.Monday => WeekDay.Mandag,
-            DayOfWeek.Tuesday => WeekDay.Tirsdag,
-            DayOfWeek.Wednesday => WeekDay.Onsdag,
-            DayOfWeek.Thursday => WeekDay.Torsdag,
-            DayOfWeek.Friday => WeekDay.Fredag,
-            DayOfWeek.Saturday => WeekDay.Loerdag,
-            DayOfWeek.Sunday => WeekDay.Soendag,
-            _ => throw new InvalidOperationException("Dagens ugedag kunne ikke bestemmes.")
+            DayOfWeek.Monday => WeekDay.Monday,
+            DayOfWeek.Tuesday => WeekDay.Tuesday,
+            DayOfWeek.Wednesday => WeekDay.Wednesday,
+            DayOfWeek.Thursday => WeekDay.Thursday,
+            DayOfWeek.Friday => WeekDay.Friday,
+            DayOfWeek.Saturday => WeekDay.Saturday,
+            DayOfWeek.Sunday => WeekDay.Sunday,
+            _ => throw new InvalidOperationException("Today's weekday could not be determined.")
         };
 
         return await _context.TrainingDays
@@ -135,12 +223,12 @@ public sealed class LocalTrainingService
 
         if (!await _context.TrainingDays.AnyAsync(day => day.Id == trainingDayId))
         {
-            throw new InvalidOperationException("Træningsdagen blev ikke fundet.");
+            throw new InvalidOperationException("The training day was not found.");
         }
 
         if (!await _context.Exercises.AnyAsync(exercise => exercise.Id == exerciseId))
         {
-            throw new InvalidOperationException("Øvelsen blev ikke fundet.");
+            throw new InvalidOperationException("The exercise was not found.");
         }
 
         var existing = await _context.TrainingDayExercises
@@ -280,19 +368,19 @@ public sealed class LocalTrainingService
         var requestedSets = sets.ToList();
         if (requestedSets.Count == 0)
         {
-            throw new ArgumentException("Tilføj mindst ét sæt.", nameof(sets));
+            throw new ArgumentException("Add at least one set.", nameof(sets));
         }
 
         if (requestedSets.Any(set => set.Reps < 1 || set.Reps > 100 ||
             !double.IsFinite(set.Weight) || set.Weight < 0 || set.Weight > 1000 ||
             set.RestBetweenSets < 0 || set.RestBetweenSets > 3600))
         {
-            throw new ArgumentOutOfRangeException(nameof(sets), "Kontroller reps, vægt og pause.");
+            throw new ArgumentOutOfRangeException(nameof(sets), "Check reps, weight, and rest.");
         }
 
         if (!await _context.TrainingDayExercises.AnyAsync(item => item.Id == trainingDayExerciseId))
         {
-            throw new InvalidOperationException("Øvelsen blev ikke fundet.");
+            throw new InvalidOperationException("The exercise was not found.");
         }
 
         var existingSets = await _context.ExerciseSets
@@ -301,7 +389,7 @@ public sealed class LocalTrainingService
 
         if (requestedSets.Any(set => set.Id > 0 && !existingSets.ContainsKey(set.Id)))
         {
-            throw new InvalidOperationException("Et sæt tilhører ikke denne øvelse.");
+            throw new InvalidOperationException("A set does not belong to this exercise.");
         }
 
         foreach (var requestedSet in requestedSets)
@@ -332,22 +420,22 @@ public sealed class LocalTrainingService
     {
         var muscleGroupNames = new[]
         {
-            "Bryst",
-            "Ryg",
-            "Skuldre",
+            "Chest",
+            "Back",
+            "Shoulders",
             "Biceps",
             "Triceps",
-            "Ben",
-            "Mave",
-            "Underarme",
-            "Nakke",
-            "Lægge",
-            "Balder"
+            "Legs",
+            "Abs",
+            "Forearms",
+            "Neck",
+            "Calves",
+            "Glutes"
         };
         var catalog = new (string MuscleGroup, string Name, string ImageUrl)[]
         {
-            ("Bryst", "Bench Press", "images/exercises/BenchPress.webp"),
-            ("Ben", "Leg Extension", "images/exercises/legEx.jpg")
+            ("Chest", "Bench Press", "images/exercises/BenchPress.webp"),
+            ("Legs", "Leg Extension", "images/exercises/legEx.jpg")
         };
 
         var groups = context.MuscleGroups.ToList();
@@ -385,27 +473,19 @@ public sealed class LocalTrainingService
         context.SaveChanges();
     }
 
-    public static string GetDisplayDayName(WeekDay day)
-    {
-        return day switch
-        {
-            WeekDay.Loerdag => "Lørdag",
-            WeekDay.Soendag => "Søndag",
-            _ => day.ToString()
-        };
-    }
+    public static string GetDisplayDayName(WeekDay day) => day.ToString();
 
     public async Task CreateTrainingProgramAsync(string name, IEnumerable<string> selectedDays)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new ArgumentException("Skriv et navn til træningsprogrammet.", nameof(name));
+            throw new ArgumentException("Enter a name for the training program.", nameof(name));
         }
 
         var dayNames = selectedDays.Distinct().ToList();
         if (dayNames.Count == 0)
         {
-            throw new ArgumentException("Vælg mindst én træningsdag.", nameof(selectedDays));
+            throw new ArgumentException("Select at least one training day.", nameof(selectedDays));
         }
 
         var days = new List<TrainingDay>();
@@ -413,7 +493,7 @@ public sealed class LocalTrainingService
         {
             if (!Enum.TryParse<WeekDay>(dayName, out var day) || !Enum.IsDefined(typeof(WeekDay), day))
             {
-                throw new ArgumentException($"Ugyldig træningsdag: {dayName}", nameof(selectedDays));
+                throw new ArgumentException($"Invalid training day: {dayName}", nameof(selectedDays));
             }
 
             days.Add(new TrainingDay { DayName = day });
@@ -438,7 +518,7 @@ public sealed class LocalTrainingService
     {
         if (durationMinutes <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(durationMinutes), "Varigheden skal være større end nul.");
+            throw new ArgumentOutOfRangeException(nameof(durationMinutes), "Duration must be greater than zero.");
         }
 
         var day = await _context.TrainingDays
@@ -453,7 +533,7 @@ public sealed class LocalTrainingService
 
         if (day == null)
         {
-            throw new InvalidOperationException("Træningsdagen blev ikke fundet.");
+            throw new InvalidOperationException("The training day was not found.");
         }
 
         var exercises = day.Exercises.OrderBy(item => item.Order).ToList();
@@ -461,7 +541,7 @@ public sealed class LocalTrainingService
         {
             var sets = exercise.Sets
                 .OrderBy(set => set.Id)
-                .Select((set, index) => $"Sæt {index + 1}: {set.Reps} reps × {set.Weight:0.##} kg")
+                .Select((set, index) => $"Set {index + 1}: {set.Reps} reps × {set.Weight:0.##} kg")
                 .ToList();
             return sets.Count == 0
                 ? exercise.Exercise.Name

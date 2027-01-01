@@ -39,7 +39,7 @@
         <div class="details-header">
 
             <p class="eyebrow">
-                DIT PROGRAM
+                YOUR PROGRAM
             </p>
 
             <h1>
@@ -47,7 +47,7 @@
             </h1>
 
             <p class="subtitle">
-                Se hele dit program eller vælg en dag for at redigere den.
+                View your full program or select a day to edit it.
             </p>
 
         </div>
@@ -60,7 +60,7 @@
                 <div class="loader"></div>
 
                 <p>
-                    Henter program...
+                    Loading program...
                 </p>
 
             </div>
@@ -74,7 +74,7 @@
         else
         {
             <div class="section-title">
-                TRÆNINGSDAGE
+                TRAINING DAYS
             </div>
 
 
@@ -83,11 +83,11 @@
                 <div class="empty-state">
 
                     <h2>
-                        Ingen træningsdage
+                        No training days
                     </h2>
 
                     <p>
-                        Der er endnu ikke valgt nogen dage til dette program.
+                        No days have been selected for this program yet.
                     </p>
 
                 </div>
@@ -100,7 +100,7 @@
                     {
                         <div class="program-day-block">
 
-                            <!-- DAG HEADER -->
+                            <!-- DAY HEADER -->
                             <button class="training-day-card"
                                     @onclick="() => OpenTrainingDay(day.Id)">
 
@@ -111,11 +111,13 @@
                                 <div class="day-info">
 
                                     <h2>
-                                        @day.DayName
+                                        @(day.SelectedDays.Count == 0
+                                            ? "No days selected"
+                                            : string.Join(", ", day.SelectedDays.Order().Select(LocalTrainingService.GetDisplayDayName)))
                                     </h2>
 
                                     <p>
-                                        Tryk for at redigere dagen
+                                        Tap to edit this day
                                     </p>
 
                                 </div>
@@ -126,12 +128,38 @@
 
                             </button>
 
+                            <div class="day-schedule-editor">
+                                <p class="schedule-label">SCHEDULE THIS WORKOUT</p>
+                                <div class="schedule-day-toggles">
+                                    @foreach (var availableDay in Enum.GetValues<WeekDay>())
+                                    {
+                                        var isSelected = day.SelectedDays.Contains(availableDay);
+                                        var isUnavailable = !GetAvailableDays(day).Contains(availableDay);
+                                        <button type="button"
+                                                class="schedule-day-toggle @(isSelected ? "selected" : "")"
+                                                aria-pressed="@isSelected"
+                                                disabled="@(day.IsSaving || isUnavailable)"
+                                                @onclick="() => ToggleScheduledDay(day, availableDay)">
+                                            @LocalTrainingService.GetDisplayDayName(availableDay)
+                                        </button>
+                                    }
+                                </div>
+                                <button class="save-day-button"
+                                        disabled="@(day.IsSaving || !HasScheduleChanged(day))"
+                                        @onclick="() => SaveTrainingDay(day)">
+                                    @(day.IsSaving ? "SAVING..." : "SAVE DAYS")
+                                </button>
+                                @if (!string.IsNullOrWhiteSpace(day.Message))
+                                {
+                                    <p class="day-update-message" role="status">@day.Message</p>
+                                }
+                            </div>
 
-                            <!-- ØVELSER -->
+                            <!-- EXERCISES -->
                             @if (day.Exercises.Count == 0)
                             {
                                 <div class="day-empty">
-                                    Ingen øvelser valgt endnu.
+                                    No exercises selected yet.
                                 </div>
                             }
                             else
@@ -158,7 +186,7 @@
                                                 @if (exercise.Sets.Count == 0)
                                                 {
                                                     <p>
-                                                        Ingen sæt tilføjet endnu
+                                                        No sets added yet
                                                     </p>
                                                 }
                                                 else
@@ -202,7 +230,7 @@
             }
 
 
-            <!-- SLET PROGRAM -->
+            <!-- DELETE PROGRAM -->
             <div class="delete-section">
 
                 @if (!showDeleteConfirm)
@@ -210,7 +238,7 @@
                     <button class="delete-program-button"
                             @onclick="ShowDeleteConfirm">
 
-                        SLET PROGRAM
+                        DELETE PROGRAM
 
                     </button>
                 }
@@ -219,7 +247,7 @@
                     <div class="delete-confirm">
 
                         <p>
-                            Er du sikker på, at du vil slette
+                            Are you sure you want to delete
                             <strong>@programName</strong>?
                         </p>
 
@@ -228,7 +256,7 @@
                             <button class="cancel-delete-button"
                                     @onclick="CancelDelete">
 
-                                ANNULLER
+                                CANCEL
 
                             </button>
 
@@ -237,8 +265,8 @@
                                     @onclick="DeleteProgram">
 
                                 @(isDeleting
-                                                        ? "SLETTER..."
-                                                        : "JA, SLET")
+                                                        ? "DELETING..."
+                                                        : "YES, DELETE")
 
                     </button>
 
@@ -262,7 +290,7 @@
 
 
     private string programName =
-        "Træningsprogram";
+        "Training program";
 
 
     private List<ProgramDayViewModel> daysWithExercises =
@@ -300,47 +328,63 @@
             var program = await TrainingService.GetTrainingProgramAsync(Id);
             if (program == null)
             {
-                message = "Træningsprogrammet blev ikke fundet.";
+                message = "The training program was not found.";
                 return;
             }
 
             programName = program.Name;
-            daysWithExercises = program.Days
-                .OrderBy(day => day.DayName)
-                .Select(day => new ProgramDayViewModel
+            var workoutGroups = new Dictionary<string, ProgramDayViewModel>();
+            foreach (var trainingDay in program.Days.OrderBy(day => day.DayName))
+            {
+                var signature = GetWorkoutSignature(trainingDay);
+                if (!workoutGroups.TryGetValue(signature, out var workout))
                 {
-                    Id = day.Id,
-                    DayName = LocalTrainingService.GetDisplayDayName(day.DayName),
-                    Exercises = day.Exercises
-                        .OrderBy(exercise => exercise.Order)
-                        .Select(exercise => new ProgramExerciseViewModel
-                        {
-                            Id = exercise.Id,
-                            ExerciseName = exercise.Exercise.Name,
-                            ImageUrl = exercise.Exercise.ImageUrl,
-                            Order = exercise.Order,
-                            Sets = exercise.Sets
-                                .OrderBy(set => set.Id)
-                                .Select(set => new ExerciseSetResponse
-                                {
-                                    Id = set.Id,
-                                    TrainingDayExerciseId = set.TrainingDayExerciseId,
-                                    Reps = set.Reps,
-                                    Weight = set.Weight,
-                                    RestBetweenSets = set.RestBetweenSets
-                                })
-                                .ToList()
-                        })
-                        .ToList()
-                })
+                    workout = new ProgramDayViewModel
+                    {
+                        Id = trainingDay.Id,
+                        Exercises = trainingDay.Exercises
+                            .OrderBy(exercise => exercise.Order)
+                            .Select(exercise => new ProgramExerciseViewModel
+                            {
+                                Id = exercise.Id,
+                                ExerciseName = exercise.Exercise.Name,
+                                ImageUrl = exercise.Exercise.ImageUrl,
+                                Order = exercise.Order,
+                                Sets = exercise.Sets
+                                    .OrderBy(set => set.Id)
+                                    .Select(set => new ExerciseSetResponse
+                                    {
+                                        Id = set.Id,
+                                        TrainingDayExerciseId = set.TrainingDayExerciseId,
+                                        Reps = set.Reps,
+                                        Weight = set.Weight,
+                                        RestBetweenSets = set.RestBetweenSets
+                                    })
+                                    .ToList()
+                            })
+                            .ToList()
+                    };
+                    workoutGroups.Add(signature, workout);
+                }
+
+                workout.TrainingDayIds.Add(trainingDay.Id);
+                workout.SelectedDays.Add(trainingDay.DayName);
+            }
+
+            daysWithExercises = workoutGroups.Values
+                .OrderBy(workout => workout.SelectedDays.Min())
                 .ToList();
+            foreach (var workout in daysWithExercises)
+            {
+                workout.OriginalDays = workout.SelectedDays.Order().ToList();
+            }
         }
         catch (Exception ex)
         {
             Console.WriteLine(ex);
 
             message =
-                "Kunne ikke hente træningsprogrammet.";
+                "The training program could not be loaded.";
         }
         finally
         {
@@ -348,6 +392,94 @@
         }
     }
 
+
+
+    private List<WeekDay> GetAvailableDays(ProgramDayViewModel day)
+    {
+        return Enum.GetValues<WeekDay>()
+            .Where(availableDay => daysWithExercises
+                .Where(otherDay => !otherDay.TrainingDayIds.Intersect(day.TrainingDayIds).Any())
+                .All(otherDay => !otherDay.SelectedDays.Contains(availableDay)))
+            .ToList();
+    }
+
+
+    private void ToggleScheduledDay(ProgramDayViewModel day, WeekDay selectedDay)
+    {
+        if (day.SelectedDays.Contains(selectedDay))
+        {
+            day.SelectedDays.Remove(selectedDay);
+        }
+        else if (GetAvailableDays(day).Contains(selectedDay))
+        {
+            day.SelectedDays.Add(selectedDay);
+        }
+
+        day.Message = string.Empty;
+    }
+
+
+    private static bool HasScheduleChanged(ProgramDayViewModel day)
+    {
+        return !day.SelectedDays.Order().SequenceEqual(day.OriginalDays);
+    }
+
+
+    private async Task SaveTrainingDay(ProgramDayViewModel day)
+    {
+        if (day.IsSaving || !HasScheduleChanged(day))
+        {
+            return;
+        }
+
+        if (day.SelectedDays.Count == 0)
+        {
+            day.Message = "Select at least one training day to save.";
+            return;
+        }
+
+        day.IsSaving = true;
+        day.Message = string.Empty;
+
+        try
+        {
+            var updated = await TrainingService.UpdateTrainingDaysAsync(day.TrainingDayIds, day.SelectedDays);
+            if (!updated)
+            {
+                day.Message = "The workout could not be found and was not updated.";
+                return;
+            }
+
+            await LoadProgram();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            day.Message = ex.Message;
+        }
+        finally
+        {
+            day.IsSaving = false;
+        }
+    }
+
+
+    private static string GetWorkoutSignature(TrainingDay day)
+    {
+        if (day.Exercises.Count == 0)
+        {
+            return $"empty:{day.Id}";
+        }
+
+        return string.Join("|", day.Exercises
+            .OrderBy(exercise => exercise.Order)
+            .Select(exercise => string.Join(":",
+                exercise.ExerciseId,
+                exercise.RestBetweenExercises,
+                string.Join(",", exercise.Sets
+                    .OrderBy(set => set.Id)
+                    .Select(set => string.Join("/", set.Reps, set.Weight.ToString("R", System.Globalization.CultureInfo.InvariantCulture), set.RestBetweenSets))))));
+    }
 
 
     private void OpenTrainingDay(
@@ -375,7 +507,7 @@
 
 
         Navigation.NavigateTo(
-            "/traeningsprogrammer"
+            "/training-programs"
         );
     }
 
@@ -411,7 +543,7 @@
             var deleted = await TrainingService.DeleteTrainingProgramAsync(Id);
             if (!deleted)
             {
-                message = "Programmet kunne ikke findes og blev derfor ikke slettet.";
+                message = "The program could not be found and was not deleted.";
                 return;
             }
 
@@ -423,7 +555,7 @@
 
 
             Navigation.NavigateTo(
-                "/traeningsprogrammer"
+                "/training-programs"
             );
         }
         catch (Exception ex)
@@ -431,7 +563,7 @@
             Console.WriteLine(ex);
 
             message =
-                "Der opstod en fejl under sletningen.";
+                "An error occurred while deleting the program.";
         }
         finally
         {

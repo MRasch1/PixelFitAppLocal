@@ -103,7 +103,7 @@ Registration validation in the UI:
 Implementation:
 
 - `PixelFit/Service/AuthService.cs`
-- `PixelFit/Components/Pages/OpretBruger.razor`
+- Registration page
 
 ### Login
 
@@ -130,7 +130,7 @@ After login:
 
 - The token is stored in MAUI Secure Storage
 - Storage key: `auth_token`
-- The user is navigated to `/my-profil`
+- The user is navigated to `/profile`
 
 Implementation: `PixelFit/Components/Pages/LoginPage.razor`
 
@@ -155,28 +155,28 @@ There is no centralized authentication state or global authentication handler.
 | Route | Purpose |
 |---|---|
 | `/` and `/login` | Login |
-| `/opret-bruger` | Register |
-| `/my-profil` | Main dashboard |
-| `/traeningsprogrammer` | Training program list |
-| `/opret-traeningsprogram` | Create a training program |
+| `/register` | Register |
+| `/profile` | Main dashboard |
+| `/training-programs` | Training program list |
+| `/training-programs/create` | Create a training program |
 | `/training-program/{Id}` | Training program details |
 | `/training-day/{Id}` | Training day details |
 | `/training-day/{TrainingDayId}/muscle-group/{MuscleGroupId}` | Exercise selection |
 | `/training-day-exercise/{Id}` | Configure exercise sets |
 | `/workout/{TrainingDayId}` | Workout session |
-| `/kalorier` | Calorie goal calculator |
-| `/kost` | Daily nutrition overview |
-| `/kost/tilfoej/{MealType}` | Add food to a meal |
+| `/calories` | Calorie goal calculator |
+| `/nutrition` | Daily nutrition overview |
+| `/nutrition/add/{MealType}` | Add food to a meal |
 | `/forgot-password` | UI link exists, but no route is implemented |
-| `/vaegt` | Linked from profile, but no route is implemented |
-| `/statistik` | Linked from profile, but no route is implemented |
+| `/weight` | Linked from profile, but no route is implemented |
+| `/statistics` | Linked from profile, but no route is implemented |
 
 ## 5. Profile Dashboard
 
 Route:
 
 ```text
-/my-profil
+/profile
 ```
 
 The dashboard loads:
@@ -188,7 +188,7 @@ The dashboard loads:
 - Protein
 - Carbs
 - Fat
-- Fibre
+- Fiber
 - Estimated workout duration
 
 The estimated workout duration is calculated as:
@@ -207,7 +207,7 @@ The screen provides navigation to:
 - Statistics, currently not implemented
 - Logout
 
-Implementation: `PixelFit/Components/Pages/MyProfilSite.razor`
+Implementation: `PixelFit/Components/Pages/MyProfileSite.razor`
 
 ## 6. Training Domain Model
 
@@ -241,15 +241,13 @@ DayName
 
 Supported day names include:
 
-- Mandag
-- Tirsdag
-- Onsdag
-- Torsdag
-- Fredag
-- Loerdag
-- Soendag
-
-The API/dashboard uses `Loerdag` and `Soendag` internally, while the UI converts these to `Lørdag` and `Søndag`.
+- Monday
+- Tuesday
+- Wednesday
+- Thursday
+- Friday
+- Saturday
+- Sunday
 
 ### TrainingDayExercise
 
@@ -479,7 +477,7 @@ Implementation: `PixelFit/Components/Pages/WorkoutSession.razor`
 Route:
 
 ```text
-/kalorier
+/calories
 ```
 
 User inputs:
@@ -553,7 +551,7 @@ Implementation: `PixelFit/Components/Pages/Calories.razor`
 Route:
 
 ```text
-/kost
+/nutrition
 ```
 
 Endpoint:
@@ -578,9 +576,9 @@ Meals
 
 The UI categorizes food into:
 
-- Morgenmad
-- Frokost
-- Aftensmad
+- Breakfast
+- Lunch
+- Dinner
 - Snack
 
 Features:
@@ -598,14 +596,14 @@ Delete endpoint:
 DELETE api/Nutrition/food/{FoodItemId}
 ```
 
-Implementation: `PixelFit/Components/Pages/Kost.razor`
+Implementation: `PixelFit/Components/Pages/Nutrition.razor`
 
 ### Add food
 
 Route:
 
 ```text
-/kost/tilfoej/{MealType}
+/nutrition/add/{MealType}
 ```
 
 User enters:
@@ -616,7 +614,7 @@ User enters:
 - Protein
 - Carbs
 - Fat
-- Fibre
+- Fiber
 
 Validation:
 
@@ -813,8 +811,8 @@ Repeated API calls are used to assemble nested training data.
 ## 18. Known Incomplete or Stubbed Areas
 
 - `/forgot-password` has a UI link but no implemented route
-- `/vaegt` has a profile button but no implemented route
-- `/statistik` has a profile button but no implemented route
+- `/weight` has a profile button but no implemented route
+- `/statistics` has a profile button but no implemented route
 - No test project or test files are present
 - The custom `NavMenu` still contains template links for `counter` and `weather`, but those routes do not exist
 - No global authentication redirect or interceptor exists
@@ -832,10 +830,10 @@ When modifying the project, preserve these conventions:
 - API calls are performed directly inside Razor components
 - JWT handling is manual rather than centralized
 - Navigation is managed through `NavigationManager`
-- User-visible text is primarily Danish
+- User-visible text is English
 - `<PageName>.razor.css` generally belongs to the matching Razor page
 - Async operations use `SecureStorage.Default.GetAsync("auth_token")`
 - Missing authentication normally redirects to `/login`
-- API errors are commonly logged to the console and presented as Danish status messages
+- API errors are commonly logged to the console and presented as English status messages
 - Culture is globally set to invariant in `MauiProgram`
-- UI names and internal API names for Saturday and Sunday can differ: `Loerdag`/`Lørdag` and `Soendag`/`Søndag`
+- Weekday enum names and displayed names use the same English values

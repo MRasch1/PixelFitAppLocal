@@ -1,34 +1,34 @@
 ﻿namespace PixelFit_Local.Models
 {
-    // Repræsenterer en øvelse som brugeren
-    // har valgt til en bestemt træningsdag
+    // Represents an exercise selected by the user
+    // for a specific training day.
     public class TrainingDayExercise
     {
         public int Id { get; set; }
 
 
-        // Den træningsdag øvelsen tilhører
+        // The training day this exercise belongs to.
         public int TrainingDayId { get; set; }
 
         public TrainingDay TrainingDay { get; set; } = null!;
 
 
-        // Den valgte øvelse fra øvelsesbiblioteket
+        // The selected exercise from the exercise library.
         public int ExerciseId { get; set; }
 
         public Exercise Exercise { get; set; } = null!;
 
 
-        // Pause efter øvelsen før næste øvelse starter
+        // Rest after this exercise and before the next one starts.
         public int RestBetweenExercises { get; set; }
 
 
-        // Bestemmer rækkefølgen på øvelserne
-        // Fx. 1 = Bænkpres, 2 = Cable Flyes
+        // Determines the order of the exercises.
+        // For example, 1 = Bench Press, 2 = Cable Flyes.
         public int Order { get; set; }
 
 
-        // De sæt brugeren har valgt til øvelsen
+        // Sets selected by the user for this exercise.
         public List<ExerciseSet> Sets { get; set; } = new();
     }
 }

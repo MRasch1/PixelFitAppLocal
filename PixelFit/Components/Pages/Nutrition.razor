@@ -1,0 +1,433 @@
+﻿@page "/nutrition"
+
+@using PixelFit.DTOS.Food
+@using PixelFit.Service
+
+@inject LocalFoodService LocalFoodService
+@inject NavigationManager Navigation
+
+
+<div class="nutrition-page">
+
+    <div class="nutrition-overlay"></div>
+
+    <div class="nutrition-content @(isLeaving ? "page-leaving" : "")">
+
+        <!-- TOPBAR -->
+        <div class="nutrition-topbar">
+
+            <button class="back-button"
+                    @onclick="GoBack">
+                ‹
+            </button>
+
+            <div class="brand-header">
+
+                <img src="images/PixelFitLogo.png"
+                     alt="PixelFit Logo"
+                     class="brand-logo" />
+
+                <span>PIXELFIT</span>
+
+            </div>
+
+        </div>
+
+
+        <!-- HEADER -->
+        <div class="nutrition-header">
+
+            <p class="eyebrow">
+                NUTRITION
+            </p>
+
+            <h1>
+                Today's Nutrition
+            </h1>
+
+            <p class="subtitle">
+                Log your meals and track calories and macros.
+            </p>
+
+        </div>
+
+
+        @if (loading)
+        {
+            <div class="loader-wrapper">
+
+                <div class="loader"></div>
+
+                <p>
+                    Loading today's nutrition...
+                </p>
+
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(message))
+        {
+            <div class="status-message">
+                @message
+            </div>
+        }
+        else
+        {
+
+            <div class="nutrition-summary-card">
+
+                <div class="summary-top">
+
+                    <div>
+
+                        <p class="summary-label">
+                            CALORIES TODAY
+                        </p>
+
+                        <h2>
+                            @nutrition.TotalCalories
+
+                            <span>
+                                / @nutrition.DailyCalorieGoal kcal
+                            </span>
+                        </h2>
+
+                    </div>
+
+
+                    <span class="summary-icon">
+                        🔥
+                    </span>
+
+                </div>
+
+
+                <!-- CALORIE PROGRESS -->
+                <div class="calorie-progress">
+
+                    <div class="calorie-progress-fill"
+                         style="width: @GetCalorieProgress()%">
+                    </div>
+
+                </div>
+
+
+                <p class="remaining-text">
+                    @nutrition.RemainingCalories kcal remaining
+                </p>
+
+
+                <!-- MACROS -->
+                <div class="macro-grid">
+
+                    <div class="macro-card">
+
+                        <span>
+                            PROTEIN
+                        </span>
+
+                        <strong>
+                            @nutrition.Protein.ToString("0.#") g
+                        </strong>
+
+                    </div>
+
+
+                    <div class="macro-card">
+
+                        <span>
+                            CARBS
+                        </span>
+
+                        <strong>
+                            @nutrition.Carbs.ToString("0.#") g
+                        </strong>
+
+                    </div>
+
+
+                    <div class="macro-card">
+
+                        <span>
+                            FAT
+                        </span>
+
+                        <strong>
+                            @nutrition.Fat.ToString("0.#") g
+                        </strong>
+
+                    </div>
+
+
+                    <div class="macro-card">
+
+                        <span>
+                            FIBER
+                        </span>
+
+                        <strong>
+                            @nutrition.Fiber.ToString("0.#") g
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            @foreach (var mealType in mealTypes)
+            {
+                // Load all meals with the same type.
+                var mealsForType =
+                nutrition.Meals
+                .Where(
+                meal =>
+                meal.MealType.Equals(
+                mealType,
+                StringComparison.OrdinalIgnoreCase
+                )
+                )
+                .ToList();
+
+
+                // Collect all food items from the meals.
+                var foodItems =
+                mealsForType
+                .SelectMany(
+                meal => meal.Items
+                )
+                .ToList();
+
+
+                // Calculate total calories for this meal type.
+                var totalMealCalories =
+                foodItems.Sum(
+                item => item.Calories
+                );
+
+
+                <div class="meal-section">
+
+                    <!-- MEAL HEADER -->
+                    <div class="meal-section-header">
+
+                        <div>
+
+                            <p class="section-title">
+                                                @mealType.ToUpper()
+                            </p>
+
+                            <span class="meal-calories">
+                                @totalMealCalories kcal
+                            </span>
+
+                        </div>
+
+
+                        <button class="add-food-button"
+                                @onclick="() => AddFood(mealType)">
+
+                            + ADD
+
+                        </button>
+
+                    </div>
+
+
+                    <!-- EMPTY MEAL -->
+                    @if (foodItems.Count == 0)
+                    {
+                        <div class="empty-meal">
+
+                            <p>
+                                No food logged yet.
+                            </p>
+
+                        </div>
+                    }
+                    else
+                    {
+
+                        <div class="food-list">
+
+                            @foreach (var item in foodItems)
+                            {
+                                <div class="food-card">
+
+                                    <div class="food-main">
+
+                                        <h3>
+                                            @item.Name
+                                        </h3>
+
+                                        @if (!string.IsNullOrWhiteSpace(item.Brand))
+                                        {
+                                            <span class="food-brand">@item.Brand</span>
+                                        }
+
+                                        <p>
+                                            @item.Grams g · @item.Calories kcal
+                                            ·
+                                            @item.Protein.ToString("0.#")g protein
+                                            ·
+                                            @item.Carbs.ToString("0.#")g carbs
+                                            ·
+                                            @item.Fat.ToString("0.#")g fat
+                                            ·
+                                            @item.Fiber.ToString("0.#")g fiber
+                                        </p>
+
+                                    </div>
+
+
+                                    <button class="delete-food-button"
+                                            @onclick="() => DeleteFood(item.Id)">
+
+                                        ×
+
+                                    </button>
+
+                                </div>
+                            }
+
+                        </div>
+                    }
+
+                </div>
+            }
+        }
+
+    </div>
+
+</div>
+
+
+@code
+{
+
+    private readonly string[] mealTypes =
+    {
+        "Breakfast",
+        "Lunch",
+        "Dinner",
+        "Snack"
+    };
+
+
+
+    private DailyNutritionResponse nutrition =
+        new();
+
+
+
+    private bool loading = true;
+
+    private bool isLeaving = false;
+
+    private string message = "";
+
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadNutrition();
+    }
+
+
+
+    private async Task LoadNutrition()
+    {
+        loading = true;
+        message = "";
+
+        try
+        {
+            nutrition = await LocalFoodService.GetTodayNutritionAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            message = "Today's nutrition could not be loaded from the local database.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+
+
+    private double GetCalorieProgress()
+    {
+        if (nutrition.DailyCalorieGoal <= 0)
+        {
+            return 0;
+        }
+
+
+        var progress =
+            (double)nutrition.TotalCalories /
+            nutrition.DailyCalorieGoal *
+            100;
+
+
+        return Math.Min(
+            100,
+            progress
+        );
+    }
+
+
+
+    private void AddFood(
+        string mealType)
+    {
+        Navigation.NavigateTo(
+            $"/nutrition/add/{Uri.EscapeDataString(mealType)}"
+        );
+    }
+
+
+    private async Task DeleteFood(int foodItemId)
+    {
+        try
+        {
+            var deleted = await LocalFoodService.DeleteFoodItemAsync(foodItemId);
+            if (!deleted)
+            {
+                message = "The food item was not found.";
+                return;
+            }
+
+            await LoadNutrition();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            message = "The food item could not be deleted from the local database.";
+        }
+    }
+
+
+
+    private async Task GoBack()
+    {
+        if (isLeaving)
+        {
+            return;
+        }
+
+
+        isLeaving = true;
+
+
+        await Task.Delay(
+            300
+        );
+
+
+        Navigation.NavigateTo(
+            "/profile"
+        );
+    }
+}

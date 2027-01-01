@@ -30,13 +30,13 @@
 - ✅ Direct redirect to profile page
 - ✅ Checks local authentication state
 
-### 6. **OpretBruger.razor** - Updated for Local Registration
+### 6. **Registration Page** - Updated for Local Registration
 - ✅ Shows local storage security notice
 - ✅ Registration stores credentials locally
 - ✅ Password validation and hashing
 - ✅ Success popup with offline messaging
 
-### 7. **MyProfilSite.razor** - Updated for Offline Operation
+### 7. **MyProfileSite.razor** - Updated for Offline Operation
 - ✅ Removed all HTTP client dependencies
 - ✅ Changed from `HttpClient` to local data loading
 - ✅ Simulated local data for demo purposes
@@ -51,8 +51,8 @@
 | `PixelFit/Service/LocalFoodService.cs` | ✅ Existing | No changes needed |
 | `PixelFit/MauiProgram.cs` | ✅ Modified | DI registration updated |
 | `PixelFit/Components/Pages/LoginPage.razor` | ✅ Modified | Offline-first UI |
-| `PixelFit/Components/Pages/OpretBruger.razor` | ✅ Modified | Local registration |
-| `PixelFit/Components/Pages/MyProfilSite.razor` | ✅ Modified | Removed HTTP calls |
+| Registration page | ✅ Modified | Local registration |
+| `PixelFit/Components/Pages/MyProfileSite.razor` | ✅ Modified | Removed HTTP calls |
 
 ## 📄 Files Created
 
@@ -60,7 +60,7 @@
 |------|---------|
 | `PixelFit/Service/ISecureStorage.cs` | Storage interface |
 | `PixelFit/Service/SecureStorage.cs` | Cross-platform implementation |
-| `PixelFit/Components/Pages/MyProfilSite.razor` | Updated profile page |
+| `PixelFit/Components/Pages/MyProfileSite.razor` | Updated profile page |
 
 ## 🔄 Next Steps (Optional Enhancements)
 

@@ -2,12 +2,12 @@
 {
     public enum WeekDay
     {
-        Mandag,
-        Tirsdag,
-        Onsdag,
-        Torsdag,
-        Fredag,
-        Loerdag,
-        Soendag
+        Monday,
+        Tuesday,
+        Wednesday,
+        Thursday,
+        Friday,
+        Saturday,
+        Sunday
     }
 }

@@ -38,7 +38,7 @@
         <div class="muscle-header">
 
             <p class="eyebrow">
-                VÆLG ØVELSER
+                SELECT EXERCISES
             </p>
 
             <h1>
@@ -46,7 +46,7 @@
             </h1>
 
             <p class="subtitle">
-                Vælg de øvelser du vil have med på denne træningsdag.
+                Select the exercises you want to include in this training day.
             </p>
 
         </div>
@@ -59,7 +59,7 @@
                 <div class="loader"></div>
 
                 <p>
-                    Henter øvelser...
+                    Loading exercises...
                 </p>
 
             </div>
@@ -83,11 +83,11 @@
                 </div>
 
                 <h2>
-                    Ingen øvelser
+                    No exercises
                 </h2>
 
                 <p>
-                    Der findes endnu ingen øvelser til denne muskelgruppe.
+                    There are no exercises for this muscle group yet.
                 </p>
 
             </div>
@@ -95,7 +95,7 @@
         else
         {
             <div class="section-title">
-                ØVELSER
+                EXERCISES
             </div>
 
 
@@ -163,13 +163,13 @@
                             @if (selected)
                             {
                                 <span class="selected-text">
-                                    ✓ TILFØJET
+                                    ✓ ADDED
                                 </span>
                             }
                             else
                             {
                                 <span class="add-text">
-                                    + TILFØJ
+                                    + ADD
                                 </span>
                             }
 
@@ -214,7 +214,7 @@
 
 
     private string muscleGroupName =
-        "Muskelgruppe";
+        "Muscle group";
 
 
 
@@ -252,7 +252,7 @@
             var muscleGroup = muscleGroups.FirstOrDefault(group => group.Id == MuscleGroupId);
             if (muscleGroup == null)
             {
-                message = "Muskelgruppen blev ikke fundet.";
+                message = "The muscle group was not found.";
                 return;
             }
 
@@ -266,7 +266,7 @@
             Console.WriteLine(ex);
 
             message =
-                "Kunne ikke hente øvelserne.";
+                "Exercises could not be loaded.";
         }
         finally
         {
@@ -297,7 +297,7 @@
                     .FirstOrDefault(item => item.ExerciseId == exercise.Id);
                 if (selectedExercise == null || !await TrainingService.RemoveExerciseFromDayAsync(selectedExercise.Id))
                 {
-                    actionMessage = "Øvelsen kunne ikke fjernes.";
+                    actionMessage = "The exercise could not be removed.";
                     return;
                 }
 
@@ -305,7 +305,7 @@
 
 
                 actionMessage =
-                    $"{exercise.Name} blev fjernet.";
+                    $"{exercise.Name} was removed.";
 
 
                 return;
@@ -322,14 +322,14 @@
 
 
             actionMessage =
-                $"{exercise.Name} blev tilføjet ✓";
+                $"{exercise.Name} was added ✓";
         }
         catch (Exception ex)
         {
             Console.WriteLine(ex);
 
             actionMessage =
-                "Der opstod en fejl. Prøv igen.";
+                "An error occurred. Please try again.";
         }
         finally
         {
