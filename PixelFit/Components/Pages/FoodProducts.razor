@@ -1,0 +1,210 @@
+@page "/nutrition/products"
+@page "/nutrition/products/{ProductId:int}"
+
+@using PixelFit.Service
+@using PixelFit_Local.Models
+
+@inject LocalFoodService LocalFoodService
+@inject NavigationManager Navigation
+
+<div class="food-products-page">
+    <div class="food-products-content">
+        <div class="food-products-topbar">
+            <button type="button" class="products-back-button" @onclick="GoBack" aria-label="Back">‹</button>
+            <div class="products-brand"><img src="images/PixelFitLogo.png" alt="PixelFit Logo" /><span>PIXELFIT</span></div>
+        </div>
+
+        @if (loading)
+        {
+            <div class="products-card">Loading saved products...</div>
+        }
+        else if (!string.IsNullOrWhiteSpace(message))
+        {
+            <div class="products-card products-message" role="status">@message</div>
+        }
+        else if (selectedProduct is not null)
+        {
+            <div class="products-heading">
+                <p class="products-eyebrow">PRODUCT NUTRITION</p>
+                <h1>@selectedProduct.Name</h1>
+                @if (!string.IsNullOrWhiteSpace(selectedProduct.Brand))
+                {
+                    <p class="product-brand">@selectedProduct.Brand</p>
+                }
+                <p>All values per 100 g</p>
+            </div>
+
+            <div class="products-card">
+                <h2>Energy & macros</h2>
+                <div class="nutrient-detail-list">
+                    <div class="nutrient-detail-row"><span>Energy</span><strong>@((selectedProduct.KilojoulesPer100Grams ?? selectedProduct.CaloriesPer100Grams * 4.184).ToString("0.#")) kJ / @selectedProduct.CaloriesPer100Grams kcal</strong></div>
+                    <div class="nutrient-detail-row"><span>Fat</span><strong>@selectedProduct.FatPer100Grams.ToString("0.##") g</strong></div>
+                    <div class="nutrient-detail-row"><span>Carbohydrates</span><strong>@selectedProduct.CarbsPer100Grams.ToString("0.##") g</strong></div>
+                    <div class="nutrient-detail-row"><span>Protein</span><strong>@selectedProduct.ProteinPer100Grams.ToString("0.##") g</strong></div>
+                    @if (selectedProduct.FiberPer100Grams.HasValue)
+                    {
+                        <div class="nutrient-detail-row"><span>Fiber</span><strong>@selectedProduct.FiberPer100Grams.Value.ToString("0.##") g</strong></div>
+                    }
+                </div>
+            </div>
+
+            @if (selectedProduct.AdditionalNutrients.Count > 0)
+            {
+                <div class="products-card">
+                    <h2>Other nutrients</h2>
+                    <div class="nutrient-detail-list">
+                        @foreach (var nutrient in selectedProduct.AdditionalNutrients.OrderBy(item => item.Name))
+                        {
+                            <div class="nutrient-detail-row"><span>@nutrient.Name</span><strong>@nutrient.AmountPer100Grams.ToString("0.######") @nutrient.Unit</strong></div>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (selectedProduct.Ingredients.Count > 0)
+            {
+                <div class="products-card">
+                    <h2>Ingredients</h2>
+                    <div class="nutrient-detail-list">
+                        @foreach (var ingredient in selectedProduct.Ingredients)
+                        {
+                            <div class="nutrient-detail-row"><span>@ingredient.Name</span><strong>@ingredient.Grams g</strong></div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="products-heading">
+                <p class="products-eyebrow">FOOD DATABASE</p>
+                <h1>My Products</h1>
+                <p>Choose a saved product to see its complete nutrition information.</p>
+            </div>
+
+            @if (products.Count == 0)
+            {
+                <div class="products-card products-message">You haven't saved any food products yet.</div>
+            }
+            else
+            {
+                <div class="product-list">
+                    @foreach (var product in products)
+                    {
+                        <div class="product-list-card">
+                            <button type="button" class="product-open-button" @onclick="() => OpenProduct(product.Id)">
+                                <span class="product-list-copy">
+                                    <strong>@product.Name</strong>
+                                    @if (!string.IsNullOrWhiteSpace(product.Brand))
+                                    {
+                                        <small>@product.Brand</small>
+                                    }
+                                    <small>@product.CaloriesPer100Grams kcal · @product.ProteinPer100Grams.ToString("0.#")g protein · @product.CarbsPer100Grams.ToString("0.#")g carbs</small>
+                                </span>
+                                <span class="product-list-arrow">›</span>
+                            </button>
+                            @if (confirmDeleteProductId == product.Id)
+                            {
+                                <div class="product-delete-confirm" role="group" aria-label="Confirm product deletion">
+                                    <span>Delete this product?</span>
+                                    <button type="button" class="product-delete-cancel" @onclick="CancelDelete">Cancel</button>
+                                    <button type="button" class="product-delete-button" disabled="@deleting" @onclick="() => DeleteProduct(product.Id)">@(deleting ? "DELETING..." : "DELETE")</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <button type="button" class="product-delete-button" aria-label="Delete @product.Name" @onclick="() => AskToDelete(product.Id)">DELETE</button>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int? ProductId { get; set; }
+
+    private List<FoodProduct> products = new();
+    private FoodProduct? selectedProduct;
+    private bool loading = true;
+    private bool deleting;
+    private int? confirmDeleteProductId;
+    private string message = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        message = string.Empty;
+        selectedProduct = null;
+        try
+        {
+            products = await LocalFoodService.GetFoodProductsAsync();
+            if (ProductId.HasValue)
+            {
+                selectedProduct = products.FirstOrDefault(product => product.Id == ProductId.Value);
+                if (selectedProduct is null)
+                {
+                    message = "That product could not be found.";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            message = "Saved food products could not be loaded.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void OpenProduct(int productId) => Navigation.NavigateTo($"/nutrition/products/{productId}");
+
+    private void AskToDelete(int productId)
+    {
+        confirmDeleteProductId = productId;
+        message = string.Empty;
+    }
+
+    private void CancelDelete() => confirmDeleteProductId = null;
+
+    private async Task DeleteProduct(int productId)
+    {
+        if (deleting)
+        {
+            return;
+        }
+
+        deleting = true;
+        message = string.Empty;
+        try
+        {
+            if (!await LocalFoodService.DeleteFoodProductAsync(productId))
+            {
+                message = "That product could not be found; the list may have changed.";
+                return;
+            }
+
+            products.RemoveAll(product => product.Id == productId);
+            confirmDeleteProductId = null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            message = "The product could not be deleted from the local database.";
+        }
+        finally
+        {
+            deleting = false;
+        }
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo(ProductId.HasValue ? "/nutrition/products" : "/profile");
+    }
+}

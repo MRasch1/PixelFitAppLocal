@@ -1,10 +1,15 @@
+@page "/nutrition/product/create"
 @page "/nutrition/product/create/{MealType}"
 
 @using PixelFit.Service
 @using PixelFit_Local.Models
+@using Microsoft.JSInterop
 
 @inject LocalFoodService LocalFoodService
+@inject FoodProductLookupService ProductLookup
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <div class="add-food-page">
     <div class="add-food-overlay"></div>
@@ -19,123 +24,383 @@
 
         <div class="add-food-header">
             <p class="eyebrow">FOOD DATABASE</p>
-            <h1>Create Product</h1>
-            <p class="subtitle">Enter nutrition per 100 g and optionally add ingredients with their amounts.</p>
+            <h1>Create Meal</h1>
+            <p class="subtitle">Create a product for your nutrition log, or scan a barcode to fill in its nutrition details.</p>
         </div>
 
         <div class="add-food-card">
-            <div class="form-group">
-                <label for="product-name">PRODUCT NAME</label>
-                <input id="product-name" type="text" placeholder="e.g. Oats" @bind="name" />
-            </div>
-
-            <div class="form-group">
-                <label for="product-brand">BRAND (OPTIONAL)</label>
-                <input id="product-brand" type="text" placeholder="e.g. Brand" @bind="brand" />
-            </div>
-
-            <div class="per-100-label">NUTRITION PER 100 G</div>
-
-            <div class="form-group">
-                <label for="product-calories">CALORIES</label>
-                <div class="input-wrapper">
-                    <input id="product-calories" type="number" min="0" @bind="calories" />
-                    <span>kcal</span>
-                </div>
-            </div>
-
-            <div class="macro-input-grid">
-                <div class="form-group">
-                    <label for="product-fat">FAT</label>
-                    <div class="input-wrapper">
-                        <input id="product-fat" type="number" min="0" step="0.1" @bind="fat" />
-                        <span>g</span>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="product-carbs">CARBS</label>
-                    <div class="input-wrapper">
-                        <input id="product-carbs" type="number" min="0" step="0.1" @bind="carbs" />
-                        <span>g</span>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="product-protein">PROTEIN</label>
-                    <div class="input-wrapper">
-                        <input id="product-protein" type="number" min="0" step="0.1" @bind="protein" />
-                        <span>g</span>
-                    </div>
-                </div>
-            </div>
-
-            @if (showFiber)
+            @if (creationMode is null)
             {
-                <div class="form-group">
-                    <label for="product-fiber">FIBER PR. 100 G</label>
-                    <div class="input-wrapper">
-                        <input id="product-fiber" type="number" min="0" step="0.1" @bind="fiber" />
-                        <span>g</span>
-                    </div>
+                <div class="creation-choice-grid">
+                    <button type="button" class="creation-choice" @onclick="SelectManualMode">
+                        <span class="choice-icon">＋</span>
+                        <strong>Create manually</strong>
+                        <span>Enter calories and macros per 100 g</span>
+                    </button>
+                    <button type="button" class="creation-choice" @onclick="SelectBarcodeMode">
+                        <span class="choice-icon">▦</span>
+                        <strong>Scan a barcode</strong>
+                        <span>Look up product details automatically</span>
+                    </button>
                 </div>
             }
             else
             {
-                <button type="button" class="optional-field-button" @onclick="() => showFiber = true">＋ ADD FIBER</button>
-            }
+                <button type="button" class="change-mode-button" @onclick="ChangeMode">‹ Choose another method</button>
 
-            <div class="ingredients-heading">
-                <span>INGREDIENTS</span>
-                <small>Enter a name and weight for each ingredient.</small>
-            </div>
-
-            @foreach (var ingredient in ingredients)
-            {
-                <div class="ingredient-row">
-                    <div class="ingredient-name form-group">
-                        <label>INGREDIENT</label>
-                        <input type="text" placeholder="e.g. Oats" @bind="ingredient.Name" />
-                    </div>
-                    <div class="ingredient-amount form-group">
-                        <label>AMOUNT</label>
-                        <div class="input-wrapper">
-                            <input type="number" min="1" step="1" @bind="ingredient.Grams" />
-                            <span>g</span>
+                @if (creationMode == "barcode")
+                {
+                    <div class="barcode-panel">
+                        <div class="ingredients-heading">
+                            <span>SCAN PRODUCT BARCODE</span>
+                            <small>Use your camera or enter the barcode number to look up product information.</small>
+                        </div>
+                        <video id="barcode-video" class="barcode-video" autoplay muted playsinline></video>
+                        <button type="button" class="optional-field-button" disabled="@lookupBusy" @onclick="StartScanner">
+                            @(scannerActive ? "SCANNING..." : "SCAN WITH CAMERA")
+                        </button>
+                        @if (scannerActive)
+                        {
+                            <button type="button" class="change-mode-button" @onclick="StopScanner">Stop camera</button>
+                        }
+                        <div class="barcode-lookup-row">
+                            <div class="form-group">
+                                <label for="product-barcode">BARCODE NUMBER</label>
+                                <input id="product-barcode" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 5000159484695" @bind="barcode" />
+                            </div>
+                            <button type="button" class="lookup-button" disabled="@lookupBusy" @onclick="LookupBarcode">
+                                @(lookupBusy ? "LOOKING UP..." : "LOOK UP")
+                            </button>
                         </div>
                     </div>
-                    <button type="button" class="remove-ingredient-button" aria-label="Remove ingredient" @onclick="() => RemoveIngredient(ingredient)">×</button>
-                </div>
-            }
+                }
 
-            <button type="button" class="optional-field-button" @onclick="AddIngredient">＋ ADD INGREDIENT</button>
+                @if (creationMode == "manual" || productLoaded)
+                {
+                    <div class="form-group">
+                        <label for="product-name">PRODUCT NAME</label>
+                        <input id="product-name" type="text" placeholder="e.g. Oats" @bind="name" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="product-brand">BRAND (OPTIONAL)</label>
+                        <input id="product-brand" type="text" placeholder="e.g. Brand" @bind="brand" />
+                    </div>
+
+                    <div class="per-100-label">NUTRITION PER 100 G</div>
+
+                    <div class="form-group">
+                        <label for="product-calories">ENERGY</label>
+                        <div class="input-wrapper">
+                            <input id="product-calories" type="number" min="0" @bind="calories" @bind:after="UpdateKilojoules" />
+                            <span>kcal</span>
+                        </div>
+                        <p class="energy-equivalent">@KilojoulesPer100Grams.ToString("0.#") kJ / @calories kcal per 100 g</p>
+                    </div>
+
+                    <div class="macro-input-grid">
+                        <div class="form-group">
+                            <label for="product-fat">FAT</label>
+                            <div class="input-wrapper"><input id="product-fat" type="number" min="0" step="0.1" @bind="fat" /><span>g</span></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-carbs">CARBS</label>
+                            <div class="input-wrapper"><input id="product-carbs" type="number" min="0" step="0.1" @bind="carbs" /><span>g</span></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-protein">PROTEIN</label>
+                            <div class="input-wrapper"><input id="product-protein" type="number" min="0" step="0.1" @bind="protein" /><span>g</span></div>
+                        </div>
+                    </div>
+
+                    @if (showFiber)
+                    {
+                        <div class="form-group">
+                            <label for="product-fiber">FIBER PER 100 G</label>
+                            <div class="input-wrapper"><input id="product-fiber" type="number" min="0" step="0.1" @bind="fiber" /><span>g</span></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <button type="button" class="optional-field-button" @onclick="() => showFiber = true">＋ ADD FIBER</button>
+                    }
+
+                    <div class="ingredients-heading">
+                        <span>OTHER NUTRIENTS PER 100 G</span>
+                        <small>Enter any nutrients listed on the label. Leave unlisted values at zero.</small>
+                    </div>
+                    @foreach (var nutrient in additionalNutrients)
+                    {
+                        <div class="nutrient-row">
+                            <div class="form-group">
+                                <label>@nutrient.Name</label>
+                                <input type="text" aria-label="Nutrient name" placeholder="e.g. Salt" @bind="nutrient.Name" />
+                            </div>
+                            <div class="form-group nutrient-amount">
+                                <label>AMOUNT</label>
+                                <input type="number" min="0" step="0.01" @bind="nutrient.AmountPer100Grams" />
+                            </div>
+                            <div class="form-group nutrient-unit">
+                                <label>UNIT</label>
+                                <input type="text" placeholder="g" @bind="nutrient.Unit" />
+                            </div>
+                            <button type="button" class="remove-ingredient-button" aria-label="Remove nutrient" @onclick="() => RemoveNutrient(nutrient)">×</button>
+                        </div>
+                    }
+                    <button type="button" class="optional-field-button" @onclick="AddNutrient">＋ ADD NUTRIENT</button>
+                    @if (creationMode == "manual")
+                    {
+                        <button type="button" class="optional-field-button" @onclick="FillCornFlakesExample">＋ FILL KELLOGG'S CORN FLAKES EXAMPLE</button>
+                    }
+
+                    <div class="ingredients-heading">
+                        <span>INGREDIENTS</span>
+                        <small>Optionally list the product's ingredients and their amounts.</small>
+                    </div>
+
+                    @foreach (var ingredient in ingredients)
+                    {
+                        <div class="ingredient-row">
+                            <div class="ingredient-name form-group">
+                                <label>INGREDIENT</label>
+                                <input type="text" placeholder="e.g. Oats" @bind="ingredient.Name" />
+                            </div>
+                            <div class="ingredient-amount form-group">
+                                <label>AMOUNT</label>
+                                <div class="input-wrapper"><input type="number" min="1" step="1" @bind="ingredient.Grams" /><span>g</span></div>
+                            </div>
+                            <button type="button" class="remove-ingredient-button" aria-label="Remove ingredient" @onclick="() => RemoveIngredient(ingredient)">×</button>
+                        </div>
+                    }
+                    <button type="button" class="optional-field-button" @onclick="AddIngredient">＋ ADD INGREDIENT</button>
+                }
+            }
 
             @if (!string.IsNullOrWhiteSpace(message))
             {
                 <div class="form-message" role="status">@message</div>
             }
 
-            <button class="save-food-button" disabled="@saving" @onclick="SaveProduct">
-                @(saving ? "SAVING..." : "SAVE PRODUCT")
-            </button>
+            @if (creationMode is not null && (creationMode == "manual" || productLoaded))
+            {
+                <button class="save-food-button" disabled="@saving" @onclick="SaveProduct">
+                    @(saving ? "SAVING..." : "SAVE PRODUCT")
+                </button>
+            }
         </div>
     </div>
 </div>
 
 @code {
     [Parameter]
-    public string MealType { get; set; } = string.Empty;
+    public string? MealType { get; set; }
 
+    private string? creationMode;
     private string name = string.Empty;
     private string brand = string.Empty;
+    private string barcode = string.Empty;
     private int calories;
+    private double? kilojoules;
+    private double KilojoulesPer100Grams => kilojoules ?? calories * 4.184;
     private double fat;
     private double carbs;
     private double protein;
     private double fiber;
     private bool showFiber;
-    private readonly List<FoodProductIngredient> ingredients = new();
+    private bool productLoaded;
+    private bool lookupBusy;
+    private bool scannerActive;
     private bool saving;
     private bool isLeaving;
     private string message = string.Empty;
+    private DotNetObjectReference<CreateFoodProduct>? scannerReference;
+    private readonly List<FoodProductIngredient> ingredients = new();
+    private readonly List<FoodProductNutrient> additionalNutrients = CreateCommonNutrientFields();
+
+    private static List<FoodProductNutrient> CreateCommonNutrientFields() => new()
+    {
+        new() { Name = "Saturated Fat", Unit = "g" },
+        new() { Name = "Sugars", Unit = "g" },
+        new() { Name = "Salt", Unit = "g" },
+        new() { Name = "Niacin (Vitamin B3)", Unit = "mg" },
+        new() { Name = "Iron", Unit = "mg" },
+        new() { Name = "Vitamin B6", Unit = "mg" },
+        new() { Name = "Riboflavin (Vitamin B2)", Unit = "mg" },
+        new() { Name = "Thiamin (Vitamin B1)", Unit = "mg" },
+        new() { Name = "Folic Acid (Vitamin B9)", Unit = "µg" },
+        new() { Name = "Vitamin D", Unit = "µg" },
+        new() { Name = "Vitamin B12", Unit = "µg" }
+    };
+
+    private void FillCornFlakesExample()
+    {
+        name = "Corn Flakes";
+        brand = "Kellogg's";
+        calories = 378;
+        kilojoules = 1604;
+        fat = 0.9;
+        carbs = 84;
+        protein = 7;
+        fiber = 3;
+        showFiber = true;
+
+        SetNutrientAmount("Saturated Fat", 0.2);
+        SetNutrientAmount("Sugars", 8);
+        SetNutrientAmount("Salt", 1.13);
+        SetNutrientAmount("Niacin (Vitamin B3)", 13.3);
+        SetNutrientAmount("Iron", 8);
+        SetNutrientAmount("Vitamin B6", 1.2);
+        SetNutrientAmount("Riboflavin (Vitamin B2)", 1.2);
+        SetNutrientAmount("Thiamin (Vitamin B1)", 0.91);
+        SetNutrientAmount("Folic Acid (Vitamin B9)", 166);
+        SetNutrientAmount("Vitamin D", 8.3);
+        SetNutrientAmount("Vitamin B12", 2.1);
+        message = "Kellogg's Corn Flakes example values added. Review the values and brand before saving.";
+    }
+
+    private void SetNutrientAmount(string name, double amount)
+    {
+        var nutrient = additionalNutrients.First(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        nutrient.AmountPer100Grams = amount;
+    }
+
+    private void UpdateKilojoules() => kilojoules = calories * 4.184;
+
+    private void SelectManualMode() => SelectMode("manual");
+
+    private void SelectBarcodeMode() => SelectMode("barcode");
+
+    private void SelectMode(string mode)
+    {
+        creationMode = mode;
+        message = string.Empty;
+    }
+
+    private async Task ChangeMode()
+    {
+        await StopScanner();
+        creationMode = null;
+        productLoaded = false;
+        message = string.Empty;
+    }
+
+    private async Task StartScanner()
+    {
+        if (scannerActive || lookupBusy)
+        {
+            return;
+        }
+
+        message = string.Empty;
+        scannerReference?.Dispose();
+        scannerReference = DotNetObjectReference.Create(this);
+        try
+        {
+            await JS.InvokeVoidAsync("pixelFitBarcodeScanner.start", "barcode-video", scannerReference);
+            scannerActive = true;
+        }
+        catch (JSException ex)
+        {
+            scannerActive = false;
+            message = ex.Message;
+        }
+    }
+
+    private async Task StopScanner()
+    {
+        scannerActive = false;
+        try
+        {
+            await JS.InvokeVoidAsync("pixelFitBarcodeScanner.stop");
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnBarcodeDetected(string detectedBarcode)
+    {
+        barcode = detectedBarcode;
+        scannerActive = false;
+        await InvokeAsync(StateHasChanged);
+        await LookupBarcode();
+    }
+
+    [JSInvokable]
+    public Task OnBarcodeScanError(string error)
+    {
+        scannerActive = false;
+        message = error;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LookupBarcode()
+    {
+        if (lookupBusy)
+        {
+            return;
+        }
+
+        lookupBusy = true;
+        message = string.Empty;
+        try
+        {
+            var product = await ProductLookup.FindByBarcodeAsync(barcode);
+            if (product is null)
+            {
+                productLoaded = false;
+                message = "No product with complete nutrition information was found for that barcode. You can try another barcode or create it manually.";
+                return;
+            }
+
+            name = product.Name;
+            brand = product.Brand;
+            calories = product.CaloriesPer100Grams;
+            kilojoules = product.KilojoulesPer100Grams;
+            fat = product.FatPer100Grams;
+            carbs = product.CarbsPer100Grams;
+            protein = product.ProteinPer100Grams;
+            showFiber = product.FiberPer100Grams.HasValue;
+            fiber = product.FiberPer100Grams ?? 0;
+            foreach (var nutrient in product.AdditionalNutrients)
+            {
+                var existing = additionalNutrients.FirstOrDefault(item => NutrientNamesMatch(item.Name, nutrient.Name));
+                if (existing is null)
+                {
+                    additionalNutrients.Add(nutrient);
+                }
+                else
+                {
+                    existing.AmountPer100Grams = nutrient.AmountPer100Grams;
+                    existing.Unit = nutrient.Unit;
+                }
+            }
+            productLoaded = true;
+            message = "Product details loaded. Review or edit them before saving.";
+        }
+        catch (ArgumentException ex)
+        {
+            productLoaded = false;
+            message = ex.Message;
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine(ex);
+            productLoaded = false;
+            message = "The product lookup service could not be reached. Check your connection or create the product manually.";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            productLoaded = false;
+            message = "Product details could not be loaded. Try again or create the product manually.";
+        }
+        finally
+        {
+            lookupBusy = false;
+        }
+    }
 
     private async Task SaveProduct()
     {
@@ -157,6 +422,13 @@
             return;
         }
 
+        if (additionalNutrients.Any(nutrient => string.IsNullOrWhiteSpace(nutrient.Name) ||
+            !double.IsFinite(nutrient.AmountPer100Grams) || nutrient.AmountPer100Grams < 0 || string.IsNullOrWhiteSpace(nutrient.Unit)))
+        {
+            message = "Each nutrient must have a name, a valid amount, and a unit, or be removed.";
+            return;
+        }
+
         if (ingredients.Any(ingredient => string.IsNullOrWhiteSpace(ingredient.Name) || ingredient.Grams <= 0))
         {
             message = "Enter a name and an amount greater than zero for each ingredient, or remove the empty row.";
@@ -172,10 +444,17 @@
                 Name = name,
                 Brand = brand,
                 CaloriesPer100Grams = calories,
+                KilojoulesPer100Grams = KilojoulesPer100Grams,
                 FatPer100Grams = fat,
                 CarbsPer100Grams = carbs,
                 ProteinPer100Grams = protein,
                 FiberPer100Grams = showFiber ? fiber : null,
+                AdditionalNutrients = additionalNutrients.Select(nutrient => new FoodProductNutrient
+                {
+                    Name = nutrient.Name.Trim(),
+                    AmountPer100Grams = nutrient.AmountPer100Grams,
+                    Unit = nutrient.Unit.Trim()
+                }).ToList(),
                 Ingredients = ingredients.Select(ingredient => new FoodProductIngredient
                 {
                     Name = ingredient.Name.Trim(),
@@ -183,7 +462,14 @@
                 }).ToList()
             });
 
-            Navigation.NavigateTo($"/nutrition/add/{Uri.EscapeDataString(MealType)}?productId={product.Id}");
+            if (!string.IsNullOrWhiteSpace(MealType))
+            {
+                Navigation.NavigateTo($"/nutrition/add/{Uri.EscapeDataString(MealType)}?productId={product.Id}");
+            }
+            else
+            {
+                Navigation.NavigateTo("/nutrition");
+            }
         }
         catch (Exception ex)
         {
@@ -195,6 +481,21 @@
             saving = false;
         }
     }
+
+    private static bool NutrientNamesMatch(string first, string second)
+    {
+        static string Normalize(string value) => new(value.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+        return Normalize(first) == Normalize(second) ||
+            (Normalize(first), Normalize(second)) is ("saturatedfat", "saturates") or ("saturates", "saturatedfat") or
+            ("folicacidvitaminb9", "folates") or ("folates", "folicacidvitaminb9") or
+            ("niacinvitaminb3", "niacin") or ("niacin", "niacinvitaminb3") or
+            ("riboflavinvitaminb2", "riboflavin") or ("riboflavin", "riboflavinvitaminb2") or
+            ("thiaminvitaminb1", "thiamin") or ("thiamin", "thiaminvitaminb1");
+    }
+
+    private void AddNutrient() => additionalNutrients.Add(new FoodProductNutrient());
+
+    private void RemoveNutrient(FoodProductNutrient nutrient) => additionalNutrients.Remove(nutrient);
 
     private void AddIngredient() => ingredients.Add(new FoodProductIngredient());
 
@@ -208,7 +509,16 @@
         }
 
         isLeaving = true;
+        await StopScanner();
         await Task.Delay(300);
-        Navigation.NavigateTo($"/nutrition/add/{Uri.EscapeDataString(MealType)}");
+        Navigation.NavigateTo(string.IsNullOrWhiteSpace(MealType)
+            ? "/profile"
+            : $"/nutrition/add/{Uri.EscapeDataString(MealType)}");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await StopScanner();
+        scannerReference?.Dispose();
     }
 }

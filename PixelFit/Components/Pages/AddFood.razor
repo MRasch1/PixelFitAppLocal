@@ -71,26 +71,19 @@
                 <p class="empty-products">You have not created any products yet. Create a food item with nutrition per 100 g first.</p>
             }
 
-            <button type="button" class="manage-products-button" @onclick="CreateProduct">＋ CREATE PRODUCT</button>
-            
+            <div class="product-actions">
+                <button type="button" class="manage-products-button" @onclick="CreateProduct">＋ CREATE PRODUCT</button>
+                <button type="button" class="manage-products-button" @onclick="ViewProducts">VIEW SAVED PRODUCTS</button>
+            </div>
+
             @if (SelectedProduct is not null)
             {
-                <div class="per-100-label">
+                <div class="per-100-label compact-product-nutrition">
                     NUTRITION PER 100 G
-                    <p>@SelectedProduct.CaloriesPer100Grams kcal · @SelectedProduct.FatPer100Grams.ToString("0.#")g fat · @SelectedProduct.CarbsPer100Grams.ToString("0.#")g carbs · @SelectedProduct.ProteinPer100Grams.ToString("0.#")g protein</p>
-                    @if (SelectedProduct.FiberPer100Grams.HasValue)
-                    {
-                        <p>@SelectedProduct.FiberPer100Grams.Value.ToString("0.#")g fiber</p>
-                    }
+                    <p>@SelectedProduct.CaloriesPer100Grams kcal · @SelectedProduct.FatPer100Grams.ToString("0.#")g fat · @SelectedProduct.CarbsPer100Grams.ToString("0.#")g carbs · @SelectedProduct.ProteinPer100Grams.ToString("0.#")g protein@if (SelectedProduct.FiberPer100Grams.HasValue)
+                    {<text> · @SelectedProduct.FiberPer100Grams.Value.ToString("0.#")g fiber</text>}</p>
+                    <button type="button" class="nutrition-detail-link" @onclick="() => ViewProductDetails(SelectedProduct.Id)">VIEW FULL NUTRITION DETAILS</button>
                 </div>
-
-                @if (SelectedProduct.Ingredients.Count > 0)
-                {
-                    <div class="product-ingredients">
-                        <strong>Ingredienser</strong>
-                        <p>@string.Join(" · ", SelectedProduct.Ingredients.Select(ingredient => $"{ingredient.Name} ({ingredient.Grams} g)"))</p>
-                    </div>
-                }
 
                 <div class="form-group">
                     <label for="food-grams">HOW MANY GRAMS DID YOU EAT?</label>
@@ -207,6 +200,10 @@
     private double GetPortionFiber() => (SelectedProduct?.FiberPer100Grams ?? 0) * grams / 100.0;
 
     private void CreateProduct() => Navigation.NavigateTo($"/nutrition/product/create/{Uri.EscapeDataString(MealType)}");
+
+    private void ViewProducts() => Navigation.NavigateTo("/nutrition/products");
+
+    private void ViewProductDetails(int productId) => Navigation.NavigateTo($"/nutrition/products/{productId}");
 
     private async Task SaveFoodLocal()
     {

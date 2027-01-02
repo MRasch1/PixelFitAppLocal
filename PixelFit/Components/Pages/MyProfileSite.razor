@@ -70,7 +70,7 @@
 
 
         <button class="calorie-summary-card"
-                @onclick="GoToCalories">
+                @onclick="GoToNutritionProgress">
 
             <!-- TOP -->
             <div class="calorie-summary-top">
@@ -348,6 +348,27 @@
 
             </button>
 
+            <button class="menu-card" @onclick="GoToCreateMeal">
+                <div class="menu-left">
+                    <span class="menu-icon">＋</span>
+                    <div>
+                        <h3>Create Meal</h3>
+                        <p>Save a product manually or scan its barcode</p>
+                    </div>
+                </div>
+                <span class="arrow">›</span>
+            </button>
+
+            <button class="menu-card" @onclick="GoToFoodProducts">
+                <div class="menu-left">
+                    <span class="menu-icon">📦</span>
+                    <div>
+                        <h3>My Food Products</h3>
+                        <p>Browse saved products and their full nutrition</p>
+                    </div>
+                </div>
+                <span class="arrow">›</span>
+            </button>
 
         </div>
 
@@ -478,6 +499,19 @@
         );
     }
 
+    private void GoToNutritionProgress()
+    {
+        Navigation.NavigateTo("/nutrition/progress");
+    }
 
+    private void GoToCreateMeal()
+    {
+        Navigation.NavigateTo("/nutrition/product/create");
+    }
+
+    private void GoToFoodProducts()
+    {
+        Navigation.NavigateTo("/nutrition/products");
+    }
 
 }

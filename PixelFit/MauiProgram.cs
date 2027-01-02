@@ -27,6 +27,8 @@ namespace PixelFit
                 options.UseSqlite($"Data Source={dbPath}"));
             builder.Services.AddScoped<LocalFoodService>();
             builder.Services.AddScoped<LocalTrainingService>();
+            builder.Services.AddSingleton<HttpClient>();
+            builder.Services.AddScoped<FoodProductLookupService>();
 
             builder.Services.AddBlazorWebViewDeveloperTools();
 #if DEBUG
@@ -63,6 +65,8 @@ namespace PixelFit
                 RebuildWithoutUserId(database, "Meals", "\"MealType\", \"Date\"", "\"MealType\" TEXT NOT NULL, \"Date\" TEXT NOT NULL");
                 EnsureFoodItemGramsColumn(database, connection);
                 EnsureFoodItemBrandColumn(database, connection);
+                EnsureFoodItemLoggedAtColumn(database, connection);
+                EnsureFoodProductNutrientsColumn(database, connection);
                 RebuildWithoutUserId(database, "TrainingPrograms", "\"Name\"", "\"Name\" TEXT NOT NULL");
                 RebuildWithoutUserId(database, "TrainingHistories", "\"Date\", \"MuscleGroups\", \"TotalWeightLifted\", \"DurationMinutes\"", "\"Date\" TEXT NOT NULL, \"MuscleGroups\" TEXT NOT NULL, \"TotalWeightLifted\" INTEGER NOT NULL, \"DurationMinutes\" INTEGER NOT NULL, \"ProgramName\" TEXT NOT NULL DEFAULT '', \"TrainingDayName\" TEXT NOT NULL DEFAULT '', \"ExerciseSummary\" TEXT NOT NULL DEFAULT ''");
                 EnsureTrainingHistoryColumns(database, connection);
@@ -120,6 +124,27 @@ namespace PixelFit
             if (TableExists(connection, "FoodItems") && !TableHasColumn(connection, "FoodItems", "Brand"))
             {
                 database.Database.ExecuteSqlRaw("ALTER TABLE \"FoodItems\" ADD COLUMN \"Brand\" TEXT NOT NULL DEFAULT '';");
+            }
+        }
+
+        private static void EnsureFoodItemLoggedAtColumn(ApplicationDbContext database, System.Data.Common.DbConnection connection)
+        {
+            if (TableExists(connection, "FoodItems") && !TableHasColumn(connection, "FoodItems", "LoggedAt"))
+            {
+                database.Database.ExecuteSqlRaw("ALTER TABLE \"FoodItems\" ADD COLUMN \"LoggedAt\" TEXT NULL;");
+            }
+        }
+
+        private static void EnsureFoodProductNutrientsColumn(ApplicationDbContext database, System.Data.Common.DbConnection connection)
+        {
+            if (TableExists(connection, "FoodProducts") && !TableHasColumn(connection, "FoodProducts", "AdditionalNutrientsJson"))
+            {
+                database.Database.ExecuteSqlRaw("ALTER TABLE \"FoodProducts\" ADD COLUMN \"AdditionalNutrientsJson\" TEXT NOT NULL DEFAULT '[]';");
+            }
+
+            if (TableExists(connection, "FoodProducts") && !TableHasColumn(connection, "FoodProducts", "KilojoulesPer100Grams"))
+            {
+                database.Database.ExecuteSqlRaw("ALTER TABLE \"FoodProducts\" ADD COLUMN \"KilojoulesPer100Grams\" REAL NULL;");
             }
         }
 

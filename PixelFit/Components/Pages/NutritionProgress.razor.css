@@ -1,0 +1,353 @@
+.nutrition-progress-page {
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    color: white;
+    background: linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.97)), url("images/Nutrition.jpg") center / cover fixed no-repeat;
+}
+
+.nutrition-progress-content {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 28px 16px 70px;
+    box-sizing: border-box;
+}
+
+.progress-topbar,
+.progress-brand {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.progress-topbar {
+    margin-bottom: 34px;
+}
+
+.progress-back-button {
+    width: 48px;
+    height: 48px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    background: rgba(20, 20, 20, 0.86);
+    color: white;
+    font-size: 34px;
+}
+
+.progress-brand img {
+    width: 46px;
+}
+
+.progress-brand span {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 4px;
+}
+
+.progress-heading {
+    margin-bottom: 23px;
+}
+
+.progress-eyebrow {
+    margin: 0 0 8px;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 3px;
+}
+
+.progress-heading h1 {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 900;
+}
+
+.progress-heading > p:last-child {
+    margin: 8px 0 0;
+    color: rgba(255, 255, 255, 0.58);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.period-selector {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-bottom: 16px;
+    padding: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 15px;
+    background: rgba(16, 16, 16, 0.86);
+}
+
+.period-selector button {
+    min-height: 40px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.57);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.period-selector button.selected {
+    background: white;
+    color: #111;
+}
+
+.progress-card {
+    margin-bottom: 14px;
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 19px;
+    background: rgba(17, 17, 17, 0.93);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+}
+
+.intake-summary > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.intake-label {
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+
+.intake-summary strong {
+    font-size: 28px;
+    font-weight: 900;
+}
+
+.intake-summary strong small {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 13px;
+}
+
+.intake-target {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    color: rgba(255, 255, 255, 0.52);
+    font-size: 11px;
+}
+
+.intake-progress-track {
+    height: 7px;
+    margin-top: 12px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.intake-progress-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: white;
+    transition: width 0.25s ease;
+}
+
+.chart-card {
+    padding: 18px 14px 14px;
+}
+
+.chart-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin: 0 4px 16px;
+}
+
+.chart-heading h2,
+.meal-list-heading h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 900;
+}
+
+.chart-heading p {
+    margin: 5px 0 0;
+    color: rgba(255, 255, 255, 0.48);
+    font-size: 10px;
+}
+
+.chart-goal-key {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 10px;
+}
+
+.chart-goal-key i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: white;
+}
+
+.chart-scroll {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.chart-columns {
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+    min-width: max(100%, 300px);
+    height: 220px;
+    padding: 0 2px;
+}
+
+.chart-columns.hourly-chart {
+    min-width: 690px;
+    gap: 3px;
+}
+
+.chart-column {
+    display: flex;
+    flex: 1 0 0;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.chart-column-value {
+    height: 15px;
+    overflow: hidden;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 8px;
+    line-height: 15px;
+    white-space: nowrap;
+}
+
+.chart-bar-area {
+    position: relative;
+    display: flex;
+    width: 100%;
+    flex: 1;
+    align-items: flex-end;
+    overflow: hidden;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), rgba(255, 255, 255, 0.05) calc(25% - 1px), rgba(255, 255, 255, 0.05) 25%);
+}
+
+.chart-bar {
+    width: 100%;
+    min-height: 0;
+    border-radius: 5px 5px 0 0;
+    background: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.5));
+    transition: height 0.2s ease;
+}
+
+.chart-bar.over-goal {
+    background: linear-gradient(180deg, #ff625d, rgba(255, 98, 93, 0.58));
+}
+
+.chart-column-label {
+    height: 20px;
+    padding-top: 5px;
+    color: rgba(255, 255, 255, 0.48);
+    font-size: 8px;
+    text-align: center;
+}
+
+.hourly-chart .chart-column:nth-child(3n + 1) .chart-column-label {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.legacy-time-note {
+    margin: 10px 4px 0;
+    color: rgba(255, 255, 255, 0.44);
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.progress-meals-section {
+    margin-top: 24px;
+}
+
+.meal-list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 3px 12px;
+}
+
+.meal-list-heading span {
+    color: rgba(255, 255, 255, 0.48);
+    font-size: 11px;
+}
+
+.logged-food-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.logged-food-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 15px;
+    background: rgba(17, 17, 17, 0.9);
+}
+
+.logged-food-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.logged-food-copy strong {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+
+.logged-food-copy span,
+.logged-food-copy small {
+    color: rgba(255, 255, 255, 0.52);
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.logged-food-calories {
+    flex-shrink: 0;
+    font-size: 12px;
+}
+
+.progress-message {
+    color: rgba(255, 255, 255, 0.63);
+    font-size: 13px;
+    text-align: center;
+}
+
+@media (max-width: 380px) {
+    .nutrition-progress-content {
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .progress-card {
+        padding: 15px;
+    }
+
+    .chart-card {
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+}

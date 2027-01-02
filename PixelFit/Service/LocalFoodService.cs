@@ -40,6 +40,27 @@ namespace PixelFit.Service
                 .ToListAsync();
         }
 
+        public async Task<List<FoodLogEntry>> GetFoodLogEntriesAsync(DateTime startDate, DateTime endDate)
+        {
+            var meals = await _context.Meals
+                .AsNoTracking()
+                .Include(meal => meal.Items)
+                .Where(meal => meal.Date >= startDate.Date && meal.Date < endDate.Date.AddDays(1))
+                .ToListAsync();
+
+            return meals.SelectMany(meal => meal.Items.Select(item => new FoodLogEntry
+            {
+                Id = item.Id,
+                Name = item.Name,
+                Brand = item.Brand,
+                MealType = meal.MealType,
+                EntryDate = item.LoggedAt?.Date ?? meal.Date.Date,
+                Grams = item.Grams,
+                Calories = item.Calories,
+                LoggedAt = item.LoggedAt ?? (meal.Date.TimeOfDay == TimeSpan.Zero ? null : meal.Date)
+            })).ToList();
+        }
+
         public async Task<List<FoodProduct>> GetFoodProductsAsync()
         {
             return await _context.FoodProducts
@@ -50,11 +71,32 @@ namespace PixelFit.Service
                 .ToListAsync();
         }
 
+        public async Task<bool> DeleteFoodProductAsync(int productId)
+        {
+            var product = await _context.FoodProducts
+                .Include(item => item.Ingredients)
+                .FirstOrDefaultAsync(item => item.Id == productId);
+            if (product is null)
+            {
+                return false;
+            }
+
+            _context.FoodProducts.Remove(product);
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
         public async Task<FoodProduct> AddFoodProductAsync(FoodProduct product)
         {
             ValidateFoodProduct(product);
             product.Name = product.Name.Trim();
             product.Brand = product.Brand.Trim();
+            product.AdditionalNutrients = product.AdditionalNutrients.Select(nutrient => new FoodProductNutrient
+            {
+                Name = nutrient.Name.Trim(),
+                AmountPer100Grams = nutrient.AmountPer100Grams,
+                Unit = nutrient.Unit.Trim()
+            }).ToList();
             foreach (var ingredient in product.Ingredients)
             {
                 ingredient.Name = ingredient.Name.Trim();
@@ -110,6 +152,12 @@ namespace PixelFit.Service
                 throw new ArgumentOutOfRangeException(nameof(product), "Nutrition values cannot be negative or invalid.");
             }
 
+            if (product.AdditionalNutrients.Any(nutrient => string.IsNullOrWhiteSpace(nutrient.Name) ||
+                !double.IsFinite(nutrient.AmountPer100Grams) || nutrient.AmountPer100Grams < 0 || string.IsNullOrWhiteSpace(nutrient.Unit)))
+            {
+                throw new ArgumentException("Each additional nutrient must have a name, a valid amount, and a unit.", nameof(product));
+            }
+
             if (product.Ingredients.Any(ingredient => string.IsNullOrWhiteSpace(ingredient.Name) || ingredient.Grams <= 0))
             {
                 throw new ArgumentException("Each ingredient must have a name and a quantity greater than zero grams.", nameof(product));
@@ -158,6 +206,7 @@ namespace PixelFit.Service
                 Name = request.Name.Trim(),
                 Brand = request.Brand.Trim(),
                 Grams = request.Grams,
+                LoggedAt = DateTime.Now,
                 Calories = request.Calories,
                 Protein = request.Protein,
                 Carbs = request.Carbs,

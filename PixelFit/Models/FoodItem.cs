@@ -14,6 +14,8 @@
 
         public int Grams { get; set; } = 100;
 
+        public DateTime? LoggedAt { get; set; }
+
         public int Calories { get; set; }
 
         public double Protein { get; set; }

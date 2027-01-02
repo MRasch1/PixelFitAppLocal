@@ -1,0 +1,228 @@
+@page "/nutrition/progress"
+
+@using PixelFit.Service
+@using PixelFit_Local.Models
+
+@inject LocalFoodService LocalFoodService
+@inject NavigationManager Navigation
+
+<div class="nutrition-progress-page">
+    <div class="nutrition-progress-content">
+        <div class="progress-topbar">
+            <button type="button" class="progress-back-button" @onclick="GoBack" aria-label="Back">‹</button>
+            <div class="progress-brand"><img src="images/PixelFitLogo.png" alt="PixelFit Logo" /><span>PIXELFIT</span></div>
+        </div>
+
+        <header class="progress-heading">
+            <p class="progress-eyebrow">NUTRITION & PROGRESS</p>
+            <h1>Calorie Intake</h1>
+            <p>See what you ate and how it adds up against your calorie goal.</p>
+        </header>
+
+        <div class="period-selector" role="group" aria-label="Choose date range">
+            <button class="@(selectedPeriod == "today" ? "selected" : "")" @onclick="SelectToday">Today</button>
+            <button class="@(selectedPeriod == "week" ? "selected" : "")" @onclick="SelectWeek">7 days</button>
+            <button class="@(selectedPeriod == "month" ? "selected" : "")" @onclick="SelectMonth">Month</button>
+            <button class="@(selectedPeriod == "year" ? "selected" : "")" @onclick="SelectYear">Year</button>
+        </div>
+
+        @if (loading)
+        {
+            <div class="progress-card progress-message">Loading your food log...</div>
+        }
+        else if (!string.IsNullOrWhiteSpace(message))
+        {
+            <div class="progress-card progress-message" role="status">@message</div>
+        }
+        else
+        {
+            <section class="progress-card intake-summary">
+                <div>
+                    <span class="intake-label">@PeriodHeading</span>
+                    <strong>@TotalCalories.ToString("N0") <small>kcal</small></strong>
+                </div>
+                <div class="intake-target">
+                    <span>@PeriodGoal.ToString("N0") kcal goal</span>
+                    <span>@GetPercent(TotalCalories, PeriodGoal).ToString("0")% of goal</span>
+                </div>
+                <div class="intake-progress-track">
+                    <div class="intake-progress-fill" style="width: @GetPercent(TotalCalories, PeriodGoal).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                </div>
+            </section>
+
+            <section class="progress-card chart-card">
+                <div class="chart-heading">
+                    <div>
+                        <h2>Calories eaten</h2>
+                        <p>@(selectedPeriod == "today" ? "Calories logged in each hour" : "Calories logged in each period")</p>
+                    </div>
+                    <span class="chart-goal-key"><i></i>Goal</span>
+                </div>
+                <div class="chart-scroll">
+                    <div class="chart-columns @(selectedPeriod == "today" ? "hourly-chart" : "")">
+                        @foreach (var bucket in buckets)
+                        {
+                            <div class="chart-column" title="@bucket.Tooltip">
+                                <span class="chart-column-value">@(bucket.Calories > 0 ? bucket.Calories.ToString("N0") : "")</span>
+                                <div class="chart-bar-area">
+                                    <div class="chart-bar @(bucket.Calories >= bucket.Goal && bucket.Calories > 0 ? "over-goal" : "")" style="height: @GetPercent(bucket.Calories, bucket.Goal).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                                </div>
+                                <span class="chart-column-label">@bucket.Label</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+                @if (selectedPeriod == "today" && entries.Any(entry => !entry.LoggedAt.HasValue))
+                {
+                    <p class="legacy-time-note">Some older entries don’t have a recorded time, so they appear in the meal list but not in an hourly bar.</p>
+                }
+            </section>
+
+            <section class="progress-meals-section">
+                <div class="meal-list-heading">
+                    <h2>What you ate</h2>
+                    <span>@entries.Count @(entries.Count == 1 ? "item" : "items")</span>
+                </div>
+                @if (entries.Count == 0)
+                {
+                    <div class="progress-card progress-message">No food was logged for this period.</div>
+                }
+                else
+                {
+                    <div class="logged-food-list">
+                        @foreach (var entry in entries.OrderByDescending(item => item.LoggedAt ?? item.EntryDate))
+                        {
+                            <div class="logged-food-card">
+                                <div class="logged-food-copy">
+                                    <strong>@entry.Name</strong>
+                                    <span>@entry.MealType@(string.IsNullOrWhiteSpace(entry.Brand) ? "" : $" · {entry.Brand}") · @entry.Grams g</span>
+                                    <small>@(entry.LoggedAt.HasValue ? entry.LoggedAt.Value.ToString("ddd, MMM d · h:mm tt") : $"{entry.EntryDate:ddd, MMM d} · Time not recorded")</small>
+                                </div>
+                                <strong class="logged-food-calories">@entry.Calories kcal</strong>
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    private string selectedPeriod = "today";
+    private List<FoodLogEntry> entries = new();
+    private List<ChartBucket> buckets = new();
+    private int dailyGoal = 2000;
+    private bool loading = true;
+    private string message = string.Empty;
+
+    private int TotalCalories => entries.Sum(entry => entry.Calories);
+
+    private int PeriodGoal => selectedPeriod switch
+    {
+        "week" => dailyGoal * 7,
+        "month" => dailyGoal * DateTime.Today.Day,
+        "year" => dailyGoal * DateTime.Today.DayOfYear,
+        _ => dailyGoal
+    };
+
+    private string PeriodHeading => selectedPeriod switch
+    {
+        "week" => "LAST 7 DAYS",
+        "month" => DateTime.Today.ToString("MMMM yyyy").ToUpperInvariant(),
+        "year" => DateTime.Today.Year.ToString(),
+        _ => "TODAY"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPeriod();
+    }
+
+    private Task SelectToday() => ChangePeriod("today");
+
+    private Task SelectWeek() => ChangePeriod("week");
+
+    private Task SelectMonth() => ChangePeriod("month");
+
+    private Task SelectYear() => ChangePeriod("year");
+
+    private async Task ChangePeriod(string period)
+    {
+        selectedPeriod = period;
+        await LoadPeriod();
+    }
+
+    private async Task LoadPeriod()
+    {
+        loading = true;
+        message = string.Empty;
+        try
+        {
+            dailyGoal = await LocalFoodService.GetDailyCalorieGoalAsync();
+            var today = DateTime.Today;
+            var startDate = selectedPeriod switch
+            {
+                "week" => today.AddDays(-6),
+                "month" => new DateTime(today.Year, today.Month, 1),
+                "year" => new DateTime(today.Year, 1, 1),
+                _ => today
+            };
+            entries = await LocalFoodService.GetFoodLogEntriesAsync(startDate, today);
+            buckets = BuildBuckets(today, startDate);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            message = "Your food log could not be loaded from the local database.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private List<ChartBucket> BuildBuckets(DateTime today, DateTime startDate)
+    {
+        if (selectedPeriod == "today")
+        {
+            return Enumerable.Range(0, 24).Select(hour =>
+            {
+                var calories = entries
+                    .Where(entry => entry.LoggedAt.HasValue && entry.LoggedAt.Value.Date == today && entry.LoggedAt.Value.Hour == hour)
+                    .Sum(entry => entry.Calories);
+                return new ChartBucket(hour.ToString("00"), calories, dailyGoal, $"{hour:00}:00 · {calories:N0} kcal");
+            }).ToList();
+        }
+
+        if (selectedPeriod == "year")
+        {
+            return Enumerable.Range(1, today.Month).Select(month =>
+            {
+                var monthStart = new DateTime(today.Year, month, 1);
+                var monthEnd = monthStart.AddMonths(1);
+                var periodEnd = monthEnd <= today.AddDays(1) ? monthEnd : today.AddDays(1);
+                var days = (periodEnd - monthStart).Days;
+                var calories = entries.Where(entry => entry.EntryDate.Year == today.Year && entry.EntryDate.Month == month).Sum(entry => entry.Calories);
+                return new ChartBucket(monthStart.ToString("MMM"), calories, dailyGoal * days, $"{monthStart:MMMM} · {calories:N0} kcal");
+            }).ToList();
+        }
+
+        var dayCount = selectedPeriod == "week" ? 7 : today.Day;
+        return Enumerable.Range(0, dayCount).Select(offset =>
+        {
+            var date = startDate.AddDays(offset);
+            var calories = entries.Where(entry => entry.EntryDate.Date == date.Date).Sum(entry => entry.Calories);
+            var label = selectedPeriod == "week" ? date.ToString("ddd") : date.Day.ToString();
+            return new ChartBucket(label, calories, dailyGoal, $"{date:ddd, MMM d} · {calories:N0} kcal");
+        }).ToList();
+    }
+
+    private static double GetPercent(int calories, int goal) => goal <= 0 || calories <= 0
+        ? 0
+        : Math.Min(100, calories * 100.0 / goal);
+
+    private void GoBack() => Navigation.NavigateTo("/profile");
+
+    private sealed record ChartBucket(string Label, int Calories, int Goal, string Tooltip);
+}
