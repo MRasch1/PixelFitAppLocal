@@ -40,7 +40,7 @@ namespace PixelFit.Service
                 .ToListAsync();
         }
 
-        public async Task<List<FoodLogEntry>> GetFoodLogEntriesAsync(DateTime startDate, DateTime endDate)
+        public async Task<List<FoodLogEntry>> GetFoodLogEntriesAsync(DateTime startDate, DateTime endDate, DateTime? goalStartedAt = null, DateTime? goalEndedAt = null)
         {
             var meals = await _context.Meals
                 .AsNoTracking()
@@ -48,7 +48,7 @@ namespace PixelFit.Service
                 .Where(meal => meal.Date >= startDate.Date && meal.Date < endDate.Date.AddDays(1))
                 .ToListAsync();
 
-            return meals.SelectMany(meal => meal.Items.Select(item => new FoodLogEntry
+            var entries = meals.SelectMany(meal => meal.Items.Select(item => new FoodLogEntry
             {
                 Id = item.Id,
                 Name = item.Name,
@@ -58,7 +58,16 @@ namespace PixelFit.Service
                 Grams = item.Grams,
                 Calories = item.Calories,
                 LoggedAt = item.LoggedAt ?? (meal.Date.TimeOfDay == TimeSpan.Zero ? null : meal.Date)
-            })).ToList();
+            }));
+
+            return entries.Where(entry =>
+                (!goalStartedAt.HasValue || (entry.LoggedAt.HasValue
+                    ? entry.LoggedAt.Value >= goalStartedAt.Value
+                    : entry.EntryDate.Date >= goalStartedAt.Value.Date)) &&
+                (!goalEndedAt.HasValue || (entry.LoggedAt.HasValue
+                    ? entry.LoggedAt.Value < goalEndedAt.Value
+                    : entry.EntryDate.Date <= goalEndedAt.Value.Date)))
+                .ToList();
         }
 
         public async Task<List<FoodProduct>> GetFoodProductsAsync()
@@ -399,11 +408,23 @@ namespace PixelFit.Service
         public async Task<DailyNutritionResponse> GetTodayNutritionAsync()
         {
             var meals = await _context.Meals
+                .AsNoTracking()
                 .Include(meal => meal.Items)
                 .Where(meal => meal.Date.Date == DateTime.Today)
                 .OrderBy(meal => meal.Id)
                 .ToListAsync();
             var goal = await GetDailyCalorieGoalAsync();
+            var goalStartedAt = await GetDailyCalorieGoalStartedAtAsync();
+            if (goalStartedAt.HasValue)
+            {
+                foreach (var meal in meals)
+                {
+                    meal.Items = meal.Items.Where(item => item.LoggedAt.HasValue
+                        ? item.LoggedAt.Value >= goalStartedAt.Value
+                        : meal.Date.Date >= goalStartedAt.Value.Date).ToList();
+                }
+            }
+
             var foodItems = meals.SelectMany(meal => meal.Items).ToList();
             var totalCalories = foodItems.Sum(item => item.Calories);
 
@@ -438,7 +459,7 @@ namespace PixelFit.Service
             };
         }
 
-        public async Task SaveDailyCalorieGoalAsync(int calorieGoal)
+        public async Task SaveDailyCalorieGoalAsync(int calorieGoal, bool archiveCurrentGoal)
         {
             if (calorieGoal <= 0)
             {
@@ -451,15 +472,67 @@ namespace PixelFit.Service
                 settings = new AppSettings();
                 _context.AppSettings.Add(settings);
             }
+            else if (settings.DailyCalorieGoal > 0)
+            {
+                if (!archiveCurrentGoal)
+                {
+                    throw new InvalidOperationException("Confirm that you want to replace the current calorie goal before saving.");
+                }
+
+                var replacedAt = DateTime.Now;
+                _context.CalorieGoalHistories.Add(new CalorieGoalHistory
+                {
+                    DailyCalorieGoal = settings.DailyCalorieGoal,
+                    StartedAt = settings.DailyCalorieGoalStartedAt,
+                    ArchivedAt = replacedAt
+                });
+                settings.DailyCalorieGoalStartedAt = replacedAt;
+            }
+            else
+            {
+                settings.DailyCalorieGoalStartedAt = DateTime.Now;
+            }
 
             settings.DailyCalorieGoal = calorieGoal;
             await _context.SaveChangesAsync();
         }
 
+        public async Task<int?> GetSavedDailyCalorieGoalAsync()
+        {
+            var settings = await _context.AppSettings.AsNoTracking().FirstOrDefaultAsync();
+            return settings?.DailyCalorieGoal > 0 ? settings.DailyCalorieGoal : null;
+        }
+
         public async Task<int> GetDailyCalorieGoalAsync()
         {
-            var settings = await _context.AppSettings.FirstOrDefaultAsync();
-            return settings?.DailyCalorieGoal > 0 ? settings.DailyCalorieGoal : 2000;
+            return await GetSavedDailyCalorieGoalAsync() ?? 2000;
+        }
+
+        public async Task<DateTime?> GetDailyCalorieGoalStartedAtAsync()
+        {
+            var settings = await _context.AppSettings.AsNoTracking().FirstOrDefaultAsync();
+            return settings?.DailyCalorieGoalStartedAt;
+        }
+
+        public async Task<List<CalorieGoalHistory>> GetCalorieGoalHistoryAsync()
+        {
+            return await _context.CalorieGoalHistories
+                .AsNoTracking()
+                .OrderByDescending(item => item.ArchivedAt)
+                .ToListAsync();
+        }
+
+        public async Task<bool> DeleteCalorieGoalHistoryAsync(int historyId)
+        {
+            var history = await _context.CalorieGoalHistories.FindAsync(historyId);
+            if (history == null)
+            {
+                return false;
+            }
+
+            _context.CalorieGoalHistories.Remove(history);
+            await _context.SaveChangesAsync();
+            return true;
         }
 
         public async Task<bool> DeleteFoodItemAsync(int foodItemId)

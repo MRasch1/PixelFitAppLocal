@@ -197,8 +197,20 @@
                     </p>
                 }
 
+                @if (showOverwritePrompt && existingDailyGoal.HasValue)
+                {
+                    <div class="overwrite-confirmation" role="alertdialog" aria-label="Replace current calorie goal">
+                        <strong>You already have a goal of @existingDailyGoal.Value kcal/day.</strong>
+                        <p>Replace it with this new calculation? Your old goal and meals will stay saved in history, and the new goal will start with a fresh view.</p>
+                        <div class="overwrite-actions">
+                            <button type="button" @onclick="ConfirmOverwrite">Yes, continue</button>
+                            <button type="button" @onclick="KeepCurrentGoal">Keep current goal</button>
+                        </div>
+                    </div>
+                }
 
                 <button class="calculate-button"
+                        disabled="@showOverwritePrompt"
                         @onclick="CalculateCalories">
 
                     CALCULATE MY NEEDS
@@ -219,6 +231,7 @@
 
                 <!-- VEDLIGEHOLD -->
                 <button class="main-calorie-result goal-select-card @(selectedGoal == "maintenance" ? "selected-goal" : "")"
+                        disabled="@goalWasSaved"
                         @onclick='() => SelectGoal("maintenance")'>
 
                     <span class="result-label">
@@ -249,6 +262,7 @@
                     <!-- Adds the selected-goal CSS class when the goal is loss. -->
                     <!-- This highlights the selected goal card. -->
                     <button class="goal-card goal-select-card @(selectedGoal == "loss" ? "selected-goal" : "")"
+                            disabled="@goalWasSaved"
                             @onclick='() => SelectGoal("loss")'>
 
                         <span class="goal-icon">
@@ -279,6 +293,7 @@
 
                     <!-- MUSKELOPBYGNING -->
                     <button class="goal-card goal-select-card @(selectedGoal == "muscle" ? "selected-goal" : "")"
+                            disabled="@goalWasSaved"
                             @onclick='() => SelectGoal("muscle")'>
 
                         <span class="goal-icon">
@@ -309,6 +324,7 @@
 
                     <!-- BULK -->
                     <button class="goal-card goal-select-card @(selectedGoal == "bulk" ? "selected-goal" : "")"
+                            disabled="@goalWasSaved"
                             @onclick='() => SelectGoal("bulk")'>
 
                         <span class="goal-icon">
@@ -370,14 +386,13 @@
                     </p>
                 }
 
-
             <button class="calculate-button"
-                    disabled="@isSaving"
+                    disabled="@(isSaving || goalWasSaved)"
                     @onclick="SaveGoal">
 
                 @(isSaving
                                 ? "SAVING..."
-                                : "SAVE MY GOAL")
+                                : goalWasSaved ? "GOAL SAVED" : "SAVE MY GOAL")
 
             </button>
 
@@ -444,6 +459,13 @@
     private bool isSaving =
         false;
 
+    private bool showOverwritePrompt;
+
+    private bool overwriteConfirmed;
+
+    private bool goalWasSaved;
+
+    private int? existingDailyGoal;
 
     private string message =
         "";
@@ -453,7 +475,7 @@
 
 
 
-    private void CalculateCalories()
+    private async Task CalculateCalories()
     {
         message =
             "";
@@ -461,7 +483,9 @@
         saveMessage =
             "";
 
-            
+        showOverwritePrompt = false;
+        overwriteConfirmed = false;
+        goalWasSaved = false;
 
         if (age < 14 ||
             age > 100 ||
@@ -566,19 +590,43 @@
         selectedGoal =
             "maintenance";
 
-
-        showResult =
-            true;
+        try
+        {
+            existingDailyGoal = await LocalFoodService.GetSavedDailyCalorieGoalAsync();
+            if (existingDailyGoal.HasValue)
+            {
+                showOverwritePrompt = true;
+            }
+            else
+            {
+                showResult = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            message = "Your current calorie goal could not be checked. Please try again.";
+        }
     }
 
+    private void ConfirmOverwrite()
+    {
+        showOverwritePrompt = false;
+        overwriteConfirmed = true;
+        showResult = true;
+    }
 
+    private void KeepCurrentGoal()
+    {
+        showOverwritePrompt = false;
+        message = "Your current calorie goal has been kept.";
+    }
 
     private void SelectGoal(
         string goal)
     {
         selectedGoal =
             goal;
-
 
         saveMessage =
             "";
@@ -625,8 +673,14 @@
 
 
             var dailyGoal = GetSelectedCalorieGoal();
-            await LocalFoodService.SaveDailyCalorieGoalAsync(dailyGoal);
-            saveMessage = $"Your goal of {dailyGoal} kcal has been saved on this device ✓";
+            var archivedExistingGoal = existingDailyGoal.HasValue && overwriteConfirmed;
+            await LocalFoodService.SaveDailyCalorieGoalAsync(dailyGoal, archivedExistingGoal);
+            existingDailyGoal = dailyGoal;
+            overwriteConfirmed = false;
+            goalWasSaved = true;
+            saveMessage = archivedExistingGoal
+                ? $"Your new goal of {dailyGoal} kcal has been saved. Previous meals remain available with your old goal in history."
+                : $"Your goal of {dailyGoal} kcal has been saved on this device ✓";
         }
         catch (Exception ex)
         {
@@ -651,11 +705,12 @@
     {
         showResult =
             false;
-
+        showOverwritePrompt = false;
+        overwriteConfirmed = false;
+        goalWasSaved = false;
 
         message =
             "";
-
 
         saveMessage =
             "";

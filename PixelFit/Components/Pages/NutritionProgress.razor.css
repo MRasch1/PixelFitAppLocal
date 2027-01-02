@@ -106,6 +106,89 @@
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
 }
 
+.goal-history-panel .meal-list-heading {
+    margin-top: 0;
+}
+
+.history-goal-row {
+    padding-top: 9px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.history-goal-button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    color: white;
+    font: inherit;
+    text-align: left;
+}
+
+.history-goal-button.selected {
+    border-color: rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.history-goal-button span {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.history-goal-button strong {
+    font-size: 12px;
+}
+
+.history-goal-button small,
+.history-empty {
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 10px;
+}
+
+.history-goal-button b {
+    flex-shrink: 0;
+    font-size: 8px;
+    letter-spacing: 1px;
+}
+
+.history-empty {
+    margin: 10px 0 0;
+}
+
+.history-delete-button,
+.history-delete-confirmation button {
+    margin: 5px 0 8px 10px;
+    padding: 6px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.56);
+    font: inherit;
+    font-size: 9px;
+}
+
+.current-goal-delete:disabled {
+    border-color: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.32);
+    cursor: not-allowed;
+}
+
+.history-delete-confirmation {
+    padding: 8px 10px;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 10px;
+}
+
+.history-delete-confirmation button:first-of-type {
+    color: #ffaaa6;
+}
+
 .intake-summary > div:first-child {
     display: flex;
     flex-direction: column;
@@ -178,6 +261,12 @@
     font-size: 10px;
 }
 
+.chart-heading p.month-chart-period {
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 12px;
+    font-weight: 850;
+}
+
 .chart-goal-key {
     display: flex;
     align-items: center;
@@ -191,6 +280,112 @@
     height: 8px;
     border-radius: 50%;
     background: white;
+}
+
+.calendar-open-button {
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+    font: inherit;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.calendar-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(0, 0, 0, 0.76);
+}
+
+.calendar-dialog {
+    width: min(100%, 360px);
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    background: #151515;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.calendar-dialog-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.calendar-dialog-heading strong {
+    font-size: 15px;
+}
+
+.calendar-dialog-heading button,
+.calendar-close-button {
+    min-width: 38px;
+    min-height: 38px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    color: white;
+    font: inherit;
+    font-size: 17px;
+}
+
+.calendar-dialog-heading button:disabled {
+    opacity: 0.3;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+}
+
+.calendar-weekdays {
+    margin-bottom: 6px;
+}
+
+.calendar-weekdays span {
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 10px;
+    text-align: center;
+}
+
+.calendar-empty-day,
+.calendar-day {
+    aspect-ratio: 1;
+}
+
+.calendar-day {
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    color: white;
+    font: inherit;
+    font-size: 12px;
+}
+
+.calendar-day.selected {
+    background: white;
+    color: #111;
+    font-weight: 900;
+}
+
+.calendar-day:disabled {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.2);
+}
+
+.calendar-close-button {
+    width: 100%;
+    margin-top: 14px;
+    font-size: 11px;
+    font-weight: 800;
 }
 
 .chart-scroll {
@@ -220,6 +415,21 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
+    cursor: pointer;
+}
+
+.selected-day-pointer {
+    width: 0;
+    height: 0;
+    flex: 0 0 auto;
+    border-top: 6px solid white;
+    border-right: 5px solid transparent;
+    border-left: 5px solid transparent;
+}
+
+.chart-column.selected-day .chart-column-label {
+    color: white;
+    font-weight: 900;
 }
 
 .chart-column-value {
@@ -287,6 +497,27 @@
 .meal-list-heading span {
     color: rgba(255, 255, 255, 0.48);
     font-size: 11px;
+}
+
+.meal-totals-list {
+    display: grid;
+    gap: 7px;
+    margin-bottom: 10px;
+}
+
+.meal-total-card {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 13px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 11px;
+}
+
+.meal-total-card strong {
+    color: white;
 }
 
 .logged-food-list {

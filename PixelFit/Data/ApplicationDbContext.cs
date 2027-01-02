@@ -24,6 +24,7 @@ namespace PixelFit.Data
         public DbSet<TrainingHistory> TrainingHistories => Set<TrainingHistory>();
         public DbSet<WeightEntry> WeightEntries => Set<WeightEntry>();
         public DbSet<AppSettings> AppSettings => Set<AppSettings>();
+        public DbSet<CalorieGoalHistory> CalorieGoalHistories => Set<CalorieGoalHistory>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -70,6 +71,9 @@ namespace PixelFit.Data
                 .WithMany(trainingDayExercise => trainingDayExercise.Sets)
                 .HasForeignKey(es => es.TrainingDayExerciseId);
 
+            modelBuilder.Entity<CalorieGoalHistory>()
+                .Property(history => history.StartedAt)
+                .IsRequired(false);
         }
     }
 }

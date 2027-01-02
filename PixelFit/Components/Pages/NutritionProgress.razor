@@ -2,6 +2,7 @@
 
 @using PixelFit.Service
 @using PixelFit_Local.Models
+@using Microsoft.AspNetCore.Components.Web
 
 @inject LocalFoodService LocalFoodService
 @inject NavigationManager Navigation
@@ -18,6 +19,54 @@
             <h1>Calorie Intake</h1>
             <p>See what you ate and how it adds up against your calorie goal.</p>
         </header>
+
+        <section class="progress-card goal-history-panel">
+            <div class="meal-list-heading">
+                <h2>Calorie goal history</h2>
+                <span>Food logs are kept separately</span>
+            </div>
+            <button type="button" class="history-goal-button @(selectedGoalHistoryId == null ? "selected" : "")" @onclick="() => SelectGoalHistory(null)">
+                <span><strong>Current goal</strong><small>@currentDailyGoal kcal/day · shown by default</small></span>
+                @if (selectedGoalHistoryId == null)
+                {
+                    <b>VIEWING</b>
+                }
+            </button>
+            <button type="button" class="history-delete-button current-goal-delete" disabled title="Set and save a new goal before deleting this one.">
+                Set a new goal before deleting this one
+            </button>
+            @if (goalHistory.Count == 0)
+            {
+                <p class="history-empty">When you replace a goal, the previous one will be saved here.</p>
+            }
+            else
+            {
+                @foreach (var history in goalHistory)
+                {
+                    <div class="history-goal-row">
+                        <button type="button" class="history-goal-button @(selectedGoalHistoryId == history.Id ? "selected" : "")" @onclick="() => SelectGoalHistory(history.Id)">
+                            <span><strong>@history.DailyCalorieGoal kcal/day</strong><small>Replaced @history.ArchivedAt.ToString("MMM d, yyyy")</small></span>
+                            @if (selectedGoalHistoryId == history.Id)
+                            {
+                                <b>VIEWING</b>
+                            }
+                        </button>
+                        @if (deleteHistoryId == history.Id)
+                        {
+                            <div class="history-delete-confirmation">
+                                <span>Delete this saved goal? Food entries will not be deleted.</span>
+                                <button type="button" @onclick="() => DeleteGoalHistory(history.Id)">Confirm delete</button>
+                                <button type="button" @onclick="() => deleteHistoryId = null">Cancel</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <button type="button" class="history-delete-button" @onclick="() => deleteHistoryId = history.Id">Delete saved goal</button>
+                        }
+                    </div>
+                }
+            }
+        </section>
 
         <div class="period-selector" role="group" aria-label="Choose date range">
             <button class="@(selectedPeriod == "today" ? "selected" : "")" @onclick="SelectToday">Today</button>
@@ -54,19 +103,34 @@
                 <div class="chart-heading">
                     <div>
                         <h2>Calories eaten</h2>
-                        <p>@(selectedPeriod == "today" ? "Calories logged in each hour" : "Calories logged in each period")</p>
+                        @if (selectedPeriod == "month")
+                        {
+                            <p class="month-chart-period">@monthViewDate.ToString("MMMM yyyy")</p>
+                        }
+                        <p>@ChartHint</p>
                     </div>
-                    <span class="chart-goal-key"><i></i>Goal</span>
+                    @if (selectedPeriod == "month")
+                    {
+                        <button type="button" class="calendar-open-button" @onclick="OpenDatePicker">Pick a day</button>
+                    }
+                    else
+                    {
+                        <span class="chart-goal-key"><i></i>Goal</span>
+                    }
                 </div>
                 <div class="chart-scroll">
                     <div class="chart-columns @(selectedPeriod == "today" ? "hourly-chart" : "")">
                         @foreach (var bucket in buckets)
                         {
-                            <div class="chart-column" title="@bucket.Tooltip">
+                            <div class="chart-column @(selectedDay == bucket.Date ? "selected-day" : "")" title="@bucket.Tooltip" aria-label="@bucket.Tooltip" aria-pressed="@(selectedDay == bucket.Date)" role="button" tabindex="0" @onclick="() => SelectChartBucket(bucket)" @onkeydown="args => HandleChartKeyDown(args, bucket)">
                                 <span class="chart-column-value">@(bucket.Calories > 0 ? bucket.Calories.ToString("N0") : "")</span>
                                 <div class="chart-bar-area">
                                     <div class="chart-bar @(bucket.Calories >= bucket.Goal && bucket.Calories > 0 ? "over-goal" : "")" style="height: @GetPercent(bucket.Calories, bucket.Goal).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div>
                                 </div>
+                                @if (selectedPeriod == "week" && selectedDay == bucket.Date)
+                                {
+                                    <span class="selected-day-pointer" aria-hidden="true"></span>
+                                }
                                 <span class="chart-column-label">@bucket.Label</span>
                             </div>
                         }
@@ -76,21 +140,61 @@
                 {
                     <p class="legacy-time-note">Some older entries don’t have a recorded time, so they appear in the meal list but not in an hourly bar.</p>
                 }
+
+                @if (showDatePicker)
+                {
+                    <div class="calendar-modal-overlay" @onclick="CloseDatePicker">
+                        <section class="calendar-dialog" role="dialog" aria-modal="true" aria-label="Choose a day" @onclick:stopPropagation="true">
+                            <div class="calendar-dialog-heading">
+                                <button type="button" aria-label="Previous month" disabled="@(!CanNavigatePreviousMonth)" @onclick="PreviousCalendarMonth">‹</button>
+                                <strong>@calendarMonth.ToString("MMMM yyyy")</strong>
+                                <button type="button" aria-label="Next month" disabled="@(!CanNavigateNextMonth)" @onclick="NextCalendarMonth">›</button>
+                            </div>
+                            <div class="calendar-grid calendar-weekdays">
+                                @foreach (var weekday in WeekdayLabels)
+                                {
+                                    <span>@weekday</span>
+                                }
+                            </div>
+                            <div class="calendar-grid">
+                                @for (var blank = 0; blank < CalendarStartOffset; blank++)
+                                {
+                                    <span class="calendar-empty-day"></span>
+                                }
+                                @for (var day = 1; day <= DateTime.DaysInMonth(calendarMonth.Year, calendarMonth.Month); day++)
+                                {
+                                    var dayDate = new DateTime(calendarMonth.Year, calendarMonth.Month, day);
+                                    <button type="button" class="calendar-day @(selectedDay == dayDate ? "selected" : "")" disabled="@(!IsSelectableDate(dayDate))" @onclick="() => SelectCalendarDay(dayDate)">@day</button>
+                                }
+                            </div>
+                            <button type="button" class="calendar-close-button" @onclick="CloseDatePicker">Cancel</button>
+                        </section>
+                    </div>
+                }
             </section>
 
             <section class="progress-meals-section">
                 <div class="meal-list-heading">
-                    <h2>What you ate</h2>
-                    <span>@entries.Count @(entries.Count == 1 ? "item" : "items")</span>
+                    <h2>@(selectedDay.HasValue ? $"Meals on {selectedDay.Value:MMM d, yyyy}" : "What you ate")</h2>
+                    <span>@DisplayedEntries.Count @(DisplayedEntries.Count == 1 ? "item" : "items")</span>
                 </div>
-                @if (entries.Count == 0)
+                @if (DisplayedEntries.Count == 0)
                 {
-                    <div class="progress-card progress-message">No food was logged for this period.</div>
+                    <div class="progress-card progress-message">No food was logged @(selectedDay.HasValue ? "on this day" : "for this period").</div>
                 }
                 else
                 {
+                    @if (selectedDay.HasValue)
+                    {
+                        <div class="meal-totals-list">
+                            @foreach (var meal in DisplayedEntries.GroupBy(entry => entry.MealType).OrderBy(group => group.Key))
+                            {
+                                <div class="meal-total-card"><span>@meal.Key</span><strong>@meal.Sum(entry => entry.Calories).ToString("N0") kcal</strong></div>
+                            }
+                        </div>
+                    }
                     <div class="logged-food-list">
-                        @foreach (var entry in entries.OrderByDescending(item => item.LoggedAt ?? item.EntryDate))
+                        @foreach (var entry in DisplayedEntries.OrderByDescending(item => item.LoggedAt ?? item.EntryDate))
                         {
                             <div class="logged-food-card">
                                 <div class="logged-food-copy">
@@ -112,27 +216,75 @@
     private string selectedPeriod = "today";
     private List<FoodLogEntry> entries = new();
     private List<ChartBucket> buckets = new();
+    private List<CalorieGoalHistory> goalHistory = new();
+    private int currentDailyGoal = 2000;
     private int dailyGoal = 2000;
+    private int? selectedGoalHistoryId;
+    private int? deleteHistoryId;
+    private DateTime periodEndDate = DateTime.Today;
+    private DateTime periodStartDate = DateTime.Today;
+    private DateTime monthViewDate = DateTime.Today;
+    private DateTime calendarMonth = DateTime.Today;
+    private DateTime? selectedDay;
+    private DateTime? goalStartedAt;
+    private DateTime? goalEndedAt;
+    private bool showDatePicker;
     private bool loading = true;
     private string message = string.Empty;
 
-    private int TotalCalories => entries.Sum(entry => entry.Calories);
+    private static readonly string[] WeekdayLabels = { "S", "M", "T", "W", "T", "F", "S" };
 
-    private int PeriodGoal => selectedPeriod switch
+    private CalorieGoalHistory? selectedHistoryGoal => selectedGoalHistoryId.HasValue
+        ? goalHistory.FirstOrDefault(item => item.Id == selectedGoalHistoryId.Value)
+        : null;
+
+    private List<FoodLogEntry> DisplayedEntries => selectedDay.HasValue
+        ? entries.Where(entry => entry.EntryDate.Date == selectedDay.Value.Date).ToList()
+        : entries;
+
+    private int TotalCalories => DisplayedEntries.Sum(entry => entry.Calories);
+
+    private int PeriodGoal => selectedDay.HasValue || selectedPeriod == "today"
+        ? dailyGoal
+        : dailyGoal * Math.Max(0, (periodEndDate.Date - periodStartDate.Date).Days + 1);
+
+    private string ChartHint => selectedPeriod switch
     {
-        "week" => dailyGoal * 7,
-        "month" => dailyGoal * DateTime.Today.Day,
-        "year" => dailyGoal * DateTime.Today.DayOfYear,
-        _ => dailyGoal
+        "today" => "Calories logged in each hour",
+        "week" => "Tap a day to see its meals and calories",
+        "month" => "Tap the graph or Pick a day to open the calendar",
+        _ => "Calories logged in each period"
     };
 
-    private string PeriodHeading => selectedPeriod switch
-    {
-        "week" => "LAST 7 DAYS",
-        "month" => DateTime.Today.ToString("MMMM yyyy").ToUpperInvariant(),
-        "year" => DateTime.Today.Year.ToString(),
-        _ => "TODAY"
-    };
+    private string PeriodHeading => selectedDay.HasValue
+        ? $"{(selectedHistoryGoal != null ? "PREVIOUS GOAL · " : "")}{selectedDay.Value.ToString("ddd, MMM d, yyyy").ToUpperInvariant()}"
+        : selectedHistoryGoal != null
+            ? $"PREVIOUS GOAL · {selectedPeriod switch
+            {
+                "week" => $"WEEK ENDING {periodEndDate:MMM d, yyyy}",
+                "month" => monthViewDate.ToString("MMMM yyyy").ToUpperInvariant(),
+                "year" => periodEndDate.Year.ToString(),
+                _ => periodEndDate.ToString("MMM d, yyyy").ToUpperInvariant()
+            }}"
+            : selectedPeriod switch
+            {
+                "week" => "LAST 7 DAYS",
+                "month" => monthViewDate.ToString("MMMM yyyy").ToUpperInvariant(),
+                "year" => DateTime.Today.Year.ToString(),
+                _ => "TODAY"
+            };
+
+    private int CalendarStartOffset => (int)new DateTime(calendarMonth.Year, calendarMonth.Month, 1).DayOfWeek;
+
+    private DateTime CalendarMinDate => goalStartedAt?.Date ?? DateTime.MinValue.Date;
+
+    private DateTime CalendarMaxDate => goalEndedAt?.Date ?? DateTime.Today;
+
+    private bool CanNavigatePreviousMonth => !goalStartedAt.HasValue ||
+        new DateTime(calendarMonth.Year, calendarMonth.Month, 1).AddDays(-1) >= CalendarMinDate;
+
+    private bool CanNavigateNextMonth => new DateTime(calendarMonth.Year, calendarMonth.Month, 1).AddMonths(1) <= new DateTime(CalendarMaxDate.Year, CalendarMaxDate.Month, 1);
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -150,7 +302,109 @@
     private async Task ChangePeriod(string period)
     {
         selectedPeriod = period;
+        selectedDay = null;
+        showDatePicker = false;
         await LoadPeriod();
+    }
+
+    private async Task SelectGoalHistory(int? historyId)
+    {
+        selectedGoalHistoryId = historyId;
+        selectedPeriod = historyId.HasValue ? "month" : "today";
+        selectedDay = null;
+        showDatePicker = false;
+        var selectedHistory = goalHistory.FirstOrDefault(item => item.Id == historyId);
+        var anchorDate = selectedHistory?.ArchivedAt.Date ?? DateTime.Today;
+        monthViewDate = new DateTime(anchorDate.Year, anchorDate.Month, 1);
+        await LoadPeriod();
+    }
+
+    private void HandleChartKeyDown(KeyboardEventArgs args, ChartBucket bucket)
+    {
+        if (args.Key is "Enter" or " ")
+        {
+            SelectChartBucket(bucket);
+        }
+    }
+
+    private void SelectChartBucket(ChartBucket bucket)
+    {
+        if (selectedPeriod == "week")
+        {
+            selectedDay = bucket.Date;
+        }
+        else if (selectedPeriod == "month")
+        {
+            calendarMonth = new DateTime(bucket.Date.Year, bucket.Date.Month, 1);
+            showDatePicker = true;
+        }
+    }
+
+    private void OpenDatePicker()
+    {
+        calendarMonth = new DateTime(monthViewDate.Year, monthViewDate.Month, 1);
+        showDatePicker = true;
+    }
+
+    private void CloseDatePicker() => showDatePicker = false;
+
+    private void PreviousCalendarMonth()
+    {
+        if (CanNavigatePreviousMonth)
+        {
+            calendarMonth = calendarMonth.AddMonths(-1);
+        }
+    }
+
+    private void NextCalendarMonth()
+    {
+        if (CanNavigateNextMonth)
+        {
+            calendarMonth = calendarMonth.AddMonths(1);
+        }
+    }
+
+    private bool IsSelectableDate(DateTime date) => date.Date >= CalendarMinDate && date.Date <= CalendarMaxDate;
+
+    private async Task SelectCalendarDay(DateTime date)
+    {
+        if (!IsSelectableDate(date))
+        {
+            return;
+        }
+
+        selectedPeriod = "month";
+        selectedDay = date.Date;
+        monthViewDate = new DateTime(date.Year, date.Month, 1);
+        showDatePicker = false;
+        await LoadPeriod();
+    }
+
+    private async Task DeleteGoalHistory(int historyId)
+    {
+        message = string.Empty;
+        try
+        {
+            var deleted = await LocalFoodService.DeleteCalorieGoalHistoryAsync(historyId);
+            if (!deleted)
+            {
+                throw new InvalidOperationException("The selected calorie goal history was not found.");
+            }
+
+            if (selectedGoalHistoryId == historyId)
+            {
+                selectedGoalHistoryId = null;
+                selectedPeriod = "today";
+            }
+
+            deleteHistoryId = null;
+            await LoadPeriod();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            message = "The saved calorie goal could not be deleted.";
+        }
     }
 
     private async Task LoadPeriod()
@@ -159,17 +413,46 @@
         message = string.Empty;
         try
         {
-            dailyGoal = await LocalFoodService.GetDailyCalorieGoalAsync();
-            var today = DateTime.Today;
-            var startDate = selectedPeriod switch
+            goalHistory = await LocalFoodService.GetCalorieGoalHistoryAsync();
+            if (selectedGoalHistoryId.HasValue && selectedHistoryGoal == null)
             {
-                "week" => today.AddDays(-6),
-                "month" => new DateTime(today.Year, today.Month, 1),
-                "year" => new DateTime(today.Year, 1, 1),
-                _ => today
+                selectedGoalHistoryId = null;
+            }
+
+            currentDailyGoal = await LocalFoodService.GetDailyCalorieGoalAsync();
+            var archivedGoal = selectedHistoryGoal;
+            dailyGoal = archivedGoal?.DailyCalorieGoal ?? currentDailyGoal;
+            goalStartedAt = archivedGoal != null
+                ? GetHistoryStartedAt(archivedGoal)
+                : await LocalFoodService.GetDailyCalorieGoalStartedAtAsync();
+            goalEndedAt = archivedGoal?.ArchivedAt;
+
+            var goalEndDate = goalEndedAt?.Date ?? DateTime.Today;
+            var chartStartDate = selectedPeriod switch
+            {
+                "week" => goalEndDate.AddDays(-6),
+                "month" => new DateTime(monthViewDate.Year, monthViewDate.Month, 1),
+                "year" => new DateTime(goalEndDate.Year, 1, 1),
+                _ => goalEndDate
             };
-            entries = await LocalFoodService.GetFoodLogEntriesAsync(startDate, today);
-            buckets = BuildBuckets(today, startDate);
+            var chartEndDate = selectedPeriod == "month"
+                ? new DateTime(monthViewDate.Year, monthViewDate.Month, DateTime.DaysInMonth(monthViewDate.Year, monthViewDate.Month))
+                : goalEndDate;
+            if (chartEndDate > goalEndDate)
+            {
+                chartEndDate = goalEndDate;
+            }
+
+            periodStartDate = goalStartedAt.HasValue && goalStartedAt.Value.Date > chartStartDate
+                ? goalStartedAt.Value.Date
+                : chartStartDate;
+            periodEndDate = chartEndDate;
+            entries = await LocalFoodService.GetFoodLogEntriesAsync(
+                periodStartDate,
+                periodEndDate,
+                goalStartedAt,
+                goalEndedAt);
+            buckets = BuildBuckets(periodEndDate, periodStartDate);
         }
         catch (Exception ex)
         {
@@ -182,39 +465,54 @@
         }
     }
 
-    private List<ChartBucket> BuildBuckets(DateTime today, DateTime startDate)
+    private DateTime? GetHistoryStartedAt(CalorieGoalHistory history)
+    {
+        if (history.StartedAt.HasValue)
+        {
+            return history.StartedAt;
+        }
+
+        return goalHistory
+            .Where(item => item.ArchivedAt < history.ArchivedAt)
+            .OrderByDescending(item => item.ArchivedAt)
+            .Select(item => (DateTime?)item.ArchivedAt)
+            .FirstOrDefault();
+    }
+
+    private List<ChartBucket> BuildBuckets(DateTime endDate, DateTime startDate)
     {
         if (selectedPeriod == "today")
         {
             return Enumerable.Range(0, 24).Select(hour =>
             {
                 var calories = entries
-                    .Where(entry => entry.LoggedAt.HasValue && entry.LoggedAt.Value.Date == today && entry.LoggedAt.Value.Hour == hour)
+                    .Where(entry => entry.LoggedAt.HasValue && entry.LoggedAt.Value.Date == endDate && entry.LoggedAt.Value.Hour == hour)
                     .Sum(entry => entry.Calories);
-                return new ChartBucket(hour.ToString("00"), calories, dailyGoal, $"{hour:00}:00 · {calories:N0} kcal");
+                return new ChartBucket(hour.ToString("00"), calories, dailyGoal, $"{hour:00}:00 · {calories:N0} kcal", endDate.Date);
             }).ToList();
         }
 
         if (selectedPeriod == "year")
         {
-            return Enumerable.Range(1, today.Month).Select(month =>
+            return Enumerable.Range(1, endDate.Month).Select(month =>
             {
-                var monthStart = new DateTime(today.Year, month, 1);
-                var monthEnd = monthStart.AddMonths(1);
-                var periodEnd = monthEnd <= today.AddDays(1) ? monthEnd : today.AddDays(1);
-                var days = (periodEnd - monthStart).Days;
-                var calories = entries.Where(entry => entry.EntryDate.Year == today.Year && entry.EntryDate.Month == month).Sum(entry => entry.Calories);
-                return new ChartBucket(monthStart.ToString("MMM"), calories, dailyGoal * days, $"{monthStart:MMMM} · {calories:N0} kcal");
+                var monthStart = new DateTime(endDate.Year, month, 1);
+                var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+                var goalPeriodStart = monthStart > startDate ? monthStart : startDate;
+                var goalPeriodEnd = monthEnd < endDate ? monthEnd : endDate;
+                var days = Math.Max(0, (goalPeriodEnd - goalPeriodStart).Days + 1);
+                var calories = entries.Where(entry => entry.EntryDate.Year == endDate.Year && entry.EntryDate.Month == month).Sum(entry => entry.Calories);
+                return new ChartBucket(monthStart.ToString("MMM"), calories, dailyGoal * days, $"{monthStart:MMMM} · {calories:N0} kcal", monthStart);
             }).ToList();
         }
 
-        var dayCount = selectedPeriod == "week" ? 7 : today.Day;
+        var dayCount = Math.Max(0, (endDate.Date - startDate.Date).Days + 1);
         return Enumerable.Range(0, dayCount).Select(offset =>
         {
             var date = startDate.AddDays(offset);
             var calories = entries.Where(entry => entry.EntryDate.Date == date.Date).Sum(entry => entry.Calories);
             var label = selectedPeriod == "week" ? date.ToString("ddd") : date.Day.ToString();
-            return new ChartBucket(label, calories, dailyGoal, $"{date:ddd, MMM d} · {calories:N0} kcal");
+            return new ChartBucket(label, calories, dailyGoal, $"{date:ddd, MMM d} · {calories:N0} kcal", date);
         }).ToList();
     }
 
@@ -224,5 +522,5 @@
 
     private void GoBack() => Navigation.NavigateTo("/profile");
 
-    private sealed record ChartBucket(string Label, int Calories, int Goal, string Tooltip);
+    private sealed record ChartBucket(string Label, int Calories, int Goal, string Tooltip, DateTime Date);
 }

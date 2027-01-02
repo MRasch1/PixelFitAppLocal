@@ -80,8 +80,8 @@
             {
                 <div class="per-100-label compact-product-nutrition">
                     NUTRITION PER 100 G
-                    <p>@SelectedProduct.CaloriesPer100Grams kcal · @SelectedProduct.FatPer100Grams.ToString("0.#")g fat · @SelectedProduct.CarbsPer100Grams.ToString("0.#")g carbs · @SelectedProduct.ProteinPer100Grams.ToString("0.#")g protein@if (SelectedProduct.FiberPer100Grams.HasValue)
-                    {<text> · @SelectedProduct.FiberPer100Grams.Value.ToString("0.#")g fiber</text>}</p>
+                    @{ double? fiberValue = SelectedProduct.FiberPer100Grams; }
+                    <p>@SelectedProduct.CaloriesPer100Grams kcal · @SelectedProduct.FatPer100Grams.ToString("0.#")g fat · @SelectedProduct.CarbsPer100Grams.ToString("0.#")g carbs · @SelectedProduct.ProteinPer100Grams.ToString("0.#")g protein@if (fiberValue.HasValue) { <text> · @fiberValue.GetValueOrDefault().ToString("0.#")g fiber</text> }</p>
                     <button type="button" class="nutrition-detail-link" @onclick="() => ViewProductDetails(SelectedProduct.Id)">VIEW FULL NUTRITION DETAILS</button>
                 </div>
 

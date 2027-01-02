@@ -66,6 +66,7 @@ namespace PixelFit
                 EnsureFoodItemGramsColumn(database, connection);
                 EnsureFoodItemBrandColumn(database, connection);
                 EnsureFoodItemLoggedAtColumn(database, connection);
+                EnsureCalorieGoalDateColumns(database, connection);
                 EnsureFoodProductNutrientsColumn(database, connection);
                 RebuildWithoutUserId(database, "TrainingPrograms", "\"Name\"", "\"Name\" TEXT NOT NULL");
                 RebuildWithoutUserId(database, "TrainingHistories", "\"Date\", \"MuscleGroups\", \"TotalWeightLifted\", \"DurationMinutes\"", "\"Date\" TEXT NOT NULL, \"MuscleGroups\" TEXT NOT NULL, \"TotalWeightLifted\" INTEGER NOT NULL, \"DurationMinutes\" INTEGER NOT NULL, \"ProgramName\" TEXT NOT NULL DEFAULT '', \"TrainingDayName\" TEXT NOT NULL DEFAULT '', \"ExerciseSummary\" TEXT NOT NULL DEFAULT ''");
@@ -132,6 +133,19 @@ namespace PixelFit
             if (TableExists(connection, "FoodItems") && !TableHasColumn(connection, "FoodItems", "LoggedAt"))
             {
                 database.Database.ExecuteSqlRaw("ALTER TABLE \"FoodItems\" ADD COLUMN \"LoggedAt\" TEXT NULL;");
+            }
+        }
+
+        private static void EnsureCalorieGoalDateColumns(ApplicationDbContext database, System.Data.Common.DbConnection connection)
+        {
+            if (TableExists(connection, "AppSettings") && !TableHasColumn(connection, "AppSettings", "DailyCalorieGoalStartedAt"))
+            {
+                database.Database.ExecuteSqlRaw("ALTER TABLE \"AppSettings\" ADD COLUMN \"DailyCalorieGoalStartedAt\" TEXT NULL;");
+            }
+
+            if (TableExists(connection, "CalorieGoalHistories") && !TableHasColumn(connection, "CalorieGoalHistories", "StartedAt"))
+            {
+                database.Database.ExecuteSqlRaw("ALTER TABLE \"CalorieGoalHistories\" ADD COLUMN \"StartedAt\" TEXT NULL;");
             }
         }
 
